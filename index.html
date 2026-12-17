@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="cs" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Webos — Přehledný systém pro tvorbu webů</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-active {
+      background-color: #0f172a;
+      color: #ffffff;
+    }
+    .chip-selected {
+      background-color: #4f46e5;
+      color: #ffffff;
+      border-color: #4f46e5;
+    }
+    .chip-default {
+      background-color: #ffffff;
+      color: #334155;
+      border-color: #cbd5e1;
+    }
+    .chip-default:hover {
+      background-color: #f1f5f9;
+      border-color: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ======================================================================= -->
+  <!-- HORNÍ PŘEHLEDNÁ NAVIGACE (POUZE 4 ZÁLOŽKY)                              -->
+  <!-- ======================================================================= -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <!-- Logo -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-extrabold text-lg shadow-sm">
+          W
+        </div>
+        <span class="font-extrabold text-xl tracking-tight text-slate-900">Webos</span>
+      </div>
+
+      <!-- 4 hlavní záložky -->
+      <nav class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto py-1">
+        <button id="tab-overview" onclick="switchTab('overview')" class="tab-active flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          <span>Přehled</span>
+          <span id="nav-badge-overview" class="text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-white/20 text-white">0</span>
+        </button>
+
+        <button id="tab-new" onclick="switchTab('new')" class="flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition whitespace-nowrap">
+          <i data-lucide="plus-circle" class="w-4 h-4 text-indigo-600"></i>
+          <span>Nový klient</span>
+        </button>
+
+        <button id="tab-calendar" onclick="switchTab('calendar')" class="flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition whitespace-nowrap">
+          <i data-lucide="calendar" class="w-4 h-4"></i>
+          <span>Kalendář</span>
+          <span id="nav-badge-calendar" class="text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700">0</span>
+        </button>
+
+        <button id="tab-settings" onclick="switchTab('settings')" class="flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition whitespace-nowrap">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span>Nastavení</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- HLAVNÍ OBSAH APLIKACE                                                   -->
+  <!-- ======================================================================= -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+
+    <!-- ===================================================================== -->
+    <!-- 1. ZÁLOŽKA: PŘEHLED (KDO CO DĚLÁ + SEZNAM ZAKÁZEK)                    -->
+    <!-- ===================================================================== -->
+    <section id="view-overview" class="space-y-8">
+
+      <!-- Horní lišta s rychlým tlačítkem -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Kdo co právě dělá</h1>
+          <p class="text-sm text-slate-500 mt-1">Každý web staví od začátku do konce jeden tvůrce. Po dokončení ho předá k prezentaci.</p>
+        </div>
+
+        <button onclick="switchTab('new')" class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm px-5 py-3 rounded-xl shadow-sm transition shrink-0">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          Zadat nového klienta
+        </button>
+      </div>
+
+      <!-- 3 přehledné karty členů týmu -->
+      <div id="team-overview-cards" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Generováno přes JS -->
+      </div>
+
+      <!-- Seznam zakázek -->
+      <div class="space-y-4 pt-2">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <h2 class="text-xl font-extrabold text-slate-900">Zakázky podle fáze</h2>
+
+          <!-- Přehledné filtry: Vše aktivní | Tvoří se web | Předáno k prezentaci | Hotovo -->
+          <div class="inline-flex flex-wrap bg-slate-200/70 p-1 rounded-xl self-start gap-1">
+            <button id="filter-active" onclick="setOrderFilter('active')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition">
+              Vše aktivní (<span id="count-active">0</span>)
+            </button>
+            <button id="filter-building" onclick="setOrderFilter('building')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+              1. Tvoří se web (<span id="count-building">0</span>)
+            </button>
+            <button id="filter-presentation" onclick="setOrderFilter('presentation')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+              2. K prezentaci (<span id="count-presentation">0</span>)
+            </button>
+            <button id="filter-done" onclick="setOrderFilter('done')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+              3. Hotovo (<span id="count-done">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <!-- Kontejner zakázek -->
+        <div id="orders-list" class="space-y-4">
+          <!-- Generováno přes JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 2. ZÁLOŽKA: NOVÝ KLIENT (FORMULÁŘ PO HOVORU NA PÁR KLIKNUTÍ)           -->
+    <!-- ===================================================================== -->
+    <section id="view-new" class="hidden max-w-3xl mx-auto">
+      <div class="mb-6">
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Nový klient po hovoru</h1>
+        <p class="text-sm text-slate-500 mt-1">Naklikej zadání během 1–2 minut. Systém automaticky vybere nejvolnějšího tvůrce webů a zapíše termíny do kalendáře.</p>
+      </div>
+
+      <form id="new-client-form" onsubmit="handleCreateOrder(event)" class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm space-y-7">
+
+        <!-- Horní živý box: Komu zakázka připadne -->
+        <div class="bg-indigo-50/80 border border-indigo-200 rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div class="flex items-center gap-2 text-indigo-950 font-extrabold text-sm">
+              <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
+              <span>Přiřazení celého webu (automaticky vybrán nejvolnější):</span>
+            </div>
+            <button type="button" onclick="autoSelectBestBuilder()" class="text-xs font-bold text-indigo-700 bg-white hover:bg-indigo-100/60 px-3 py-1 rounded-full border border-indigo-200 transition">
+              Vybrat nejvolnějšího
+            </button>
+          </div>
+
+          <div id="builder-warning-box" class="hidden bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold px-3.5 py-2.5 rounded-xl">
+            Upozornění: Všichni tvůrci webů mají momentálně nastavenou Pauzu. Zkontrolujte dostupnost v Nastavení nebo vyberte tvůrce ručně.
+          </div>
+
+          <div id="builder-selector-box" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Dynamicky se vykreslí tvůrci webů s počtem jejich zakázek -->
+          </div>
+          <input type="hidden" id="input-assigned-builder" value="" />
+        </div>
+
+        <!-- Krok 1: Základní údaje -->
+        <div class="space-y-4">
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-indigo-600">1. O koho jde</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-bold text-slate-800 mb-1.5">Název firmy / klienta *</label>
+              <input type="text" id="input-client" required placeholder="např. Truhlářství Novák" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-slate-800 mb-1.5">Kontakt (telefon / e-mail) *</label>
+              <input type="text" id="input-contact" required placeholder="např. +420 777 123 456" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Krok 2: Typ webu (přednastavené klikací pilulky) -->
+        <div class="space-y-3">
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-indigo-600">2. Typ webu</h2>
+          <div id="chips-web-type" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" onclick="selectSingleChip('webType', this, 'Vizitkový web')" class="chip-selected text-left px-4 py-3 rounded-xl border text-sm font-semibold transition">
+              Vizitkový web
+            </button>
+            <button type="button" onclick="selectSingleChip('webType', this, 'Firemní web')" class="chip-default text-left px-4 py-3 rounded-xl border text-sm font-semibold transition">
+              Firemní web
+            </button>
+            <button type="button" onclick="selectSingleChip('webType', this, 'Landing page')" class="chip-default text-left px-4 py-3 rounded-xl border text-sm font-semibold transition">
+              Landing page
+            </button>
+            <button type="button" onclick="selectSingleChip('webType', this, 'E-shop / Katalog')" class="chip-default text-left px-4 py-3 rounded-xl border text-sm font-semibold transition">
+              E-shop / Katalog
+            </button>
+          </div>
+          <input type="hidden" id="input-web-type" value="Vizitkový web" />
+        </div>
+
+        <!-- Krok 3: Styl vzhledu -->
+        <div class="space-y-3">
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-indigo-600">3. Styl vzhledu</h2>
+          <div id="chips-style" class="flex flex-wrap gap-2.5">
+            <button type="button" onclick="selectSingleChip('style', this, 'Moderní a čistý')" class="chip-selected px-4 py-2.5 rounded-xl border text-sm font-semibold transition">
+              Moderní a čistý
+            </button>
+            <button type="button" onclick="selectSingleChip('style', this, 'Firemní a seriózní')" class="chip-default px-4 py-2.5 rounded-xl border text-sm font-semibold transition">
+              Firemní a seriózní
+            </button>
+            <button type="button" onclick="selectSingleChip('style', this, 'Výrazný a odvážný')" class="chip-default px-4 py-2.5 rounded-xl border text-sm font-semibold transition">
+              Výrazný a odvážný
+            </button>
+          </div>
+          <input type="hidden" id="input-style" value="Moderní a čistý" />
+        </div>
+
+        <!-- Krok 4: Podklady od klienta (více voleb) -->
+        <div class="space-y-3">
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-indigo-600">4. Podklady od klienta</h2>
+          <div id="chips-extras" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" onclick="toggleExtraChip(this)" data-value="Texty má" class="chip-default flex items-center gap-2.5 px-4 py-3 rounded-xl border text-sm font-semibold transition text-left">
+              <i data-lucide="check-square" class="w-4 h-4 opacity-50"></i>
+              <span>Texty má</span>
+            </button>
+            <button type="button" onclick="toggleExtraChip(this)" data-value="Fotky má" class="chip-selected flex items-center gap-2.5 px-4 py-3 rounded-xl border text-sm font-semibold transition text-left">
+              <i data-lucide="check-square" class="w-4 h-4"></i>
+              <span>Fotky má</span>
+            </button>
+            <button type="button" onclick="toggleExtraChip(this)" data-value="Doménu má" class="chip-selected flex items-center gap-2.5 px-4 py-3 rounded-xl border text-sm font-semibold transition text-left">
+              <i data-lucide="check-square" class="w-4 h-4"></i>
+              <span>Doménu má</span>
+            </button>
+            <button type="button" onclick="toggleExtraChip(this)" data-value="Vše připravíme my" class="chip-default flex items-center gap-2.5 px-4 py-3 rounded-xl border text-sm font-semibold transition text-left">
+              <i data-lucide="check-square" class="w-4 h-4 opacity-50"></i>
+              <span>Vše připravíme my</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Krok 5: Termín předání webu a poznámka -->
+        <div class="space-y-4">
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-indigo-600">5. Termín předání webu a poznámka</h2>
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label class="block text-sm font-bold text-slate-800">Termín předání webu * <span class="text-xs font-normal text-slate-500">(propíše se do Kalendáře)</span></label>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="setDeadlineDays(5)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 text-xs font-bold transition">+5 dní</button>
+                <button type="button" onclick="setDeadlineDays(7)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 text-xs font-bold transition">+7 dní</button>
+                <button type="button" onclick="setDeadlineDays(14)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 text-xs font-bold transition">+14 dní</button>
+              </div>
+            </div>
+            <input type="date" id="input-deadline" required class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-bold text-slate-800 mb-1.5">Stručná poznámka z hovoru (nepovinné)</label>
+            <textarea id="input-notes" rows="2" placeholder="např. Klient chce na úvodní stránku hlavně reference a rychlý telefonický kontakt." class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          </div>
+        </div>
+
+        <!-- Odeslání -->
+        <div class="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2 border-t border-slate-100">
+          <button type="button" onclick="switchTab('overview')" class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            Zrušit
+          </button>
+          <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base px-7 py-3.5 rounded-xl shadow-md shadow-indigo-200 transition">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            Zadat a přiřadit web
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 3. ZÁLOŽKA: SPOLEČNÝ KALENDÁŘ (READ-ONLY)                             -->
+    <!-- ===================================================================== -->
+    <section id="view-calendar" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Společný kalendář</h1>
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-slate-200/80 text-slate-700">
+              <i data-lucide="lock" class="w-3 h-3"></i>
+              Pouze ke čtení – propisuje se automaticky ze zakázek
+            </span>
+          </div>
+          <p class="text-sm text-slate-500 mt-1">Kliknutím na jakoukoliv událost v kalendáři otevřete detail zakázky.</p>
+        </div>
+
+        <!-- Přepínání měsíců + Dnes -->
+        <div class="flex items-center gap-2 self-start">
+          <button onclick="resetCalendarToToday()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-xs transition">
+            Dnes
+          </button>
+          <div class="flex items-center gap-1 bg-white border border-slate-200 p-1 rounded-xl shadow-xs">
+            <button onclick="changeCalendarMonth(-1)" class="p-2 rounded-lg hover:bg-slate-100 text-slate-700 transition" title="Předchozí měsíc">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <span id="calendar-month-label" class="px-3 text-sm font-extrabold text-slate-900 min-w-[140px] text-center capitalize">
+              Prosinec 2026
+            </span>
+            <button onclick="changeCalendarMonth(1)" class="p-2 rounded-lg hover:bg-slate-100 text-slate-700 transition" title="Další měsíc">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Legenda -->
+      <div class="flex flex-wrap items-center gap-5 text-xs font-semibold text-slate-600 bg-white px-4 py-3 rounded-xl border border-slate-200">
+        <span class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-blue-500"></span>
+          Start: Zadání zakázky
+        </span>
+        <span class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+          Termín: Tvoří se web
+        </span>
+        <span class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-purple-600"></span>
+          Termín: Předáno k prezentaci
+        </span>
+        <span class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-emerald-600"></span>
+          Hotovo: Dokončený web
+        </span>
+      </div>
+
+      <!-- Měsíční mřížka kalendáře (pouze ke čtení) -->
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <div class="grid grid-cols-7 bg-slate-50 border-b border-slate-200 text-center text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-slate-500">
+          <div class="py-2.5">Po</div>
+          <div class="py-2.5">Út</div>
+          <div class="py-2.5">St</div>
+          <div class="py-2.5">Čt</div>
+          <div class="py-2.5">Pá</div>
+          <div class="py-2.5">So</div>
+          <div class="py-2.5">Ne</div>
+        </div>
+        <div id="calendar-grid" class="grid grid-cols-7 divide-x divide-y divide-slate-200">
+          <!-- Generováno přes JS -->
+        </div>
+      </div>
+
+      <!-- Přehled nejbližších termínů předání -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-3">
+        <h2 class="text-base font-extrabold text-slate-900">Nejbližší termíny předání webů</h2>
+        <div id="calendar-upcoming-list" class="divide-y divide-slate-100">
+          <!-- Generováno přes JS -->
+        </div>
+      </div>
+
+      <!-- Správa dat, ukázek a záloh (JSON) -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Správa dat a zálohy</h2>
+            <p class="text-xs text-slate-500 mt-1">Vše se automaticky ukládá v prohlížeči. Můžete vymazat ukázky a začít načisto, nebo sdílet stav s kolegy přes soubor JSON.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button onclick="loadSampleData()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
+              Načíst ukázková data
+            </button>
+            <button onclick="clearAllOrders()" class="px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-100 transition">
+              Vymazat ukázková data (začít načisto)
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <span class="text-xs font-semibold text-slate-500">Přenos dat mezi počítači v týmu:</span>
+          <div class="flex items-center gap-2.5">
+            <button onclick="exportBackupJson()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              Exportovat zálohu (JSON)
+            </button>
+            <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-xs font-bold text-indigo-700 cursor-pointer transition">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              Importovat zálohu (JSON)
+              <input type="file" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 4. ZÁLOŽKA: NASTAVENÍ (3 ČLENOVÉ TÝMU + UKÁZKOVÁ DATA)                 -->
+    <!-- ===================================================================== -->
+    <section id="view-settings" class="hidden space-y-8 max-w-5xl mx-auto">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Nastavení týmu a kapacity</h1>
+        <p class="text-sm text-slate-500 mt-1">Upravte jména, role, kapacity (výchozí limit je 12 webů pro tvůrce, obchodník bez omezení), kontakt a výchozí předvolby systému.</p>
+      </div>
+
+      <!-- Karty 3 členů -->
+      <div id="settings-team-list" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Generováno přes JS -->
+      </div>
+
+      <!-- Výchozí předvolby pro nové zakázky -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Přednastavené volby pro nové zakázky</h2>
+          <p class="text-xs text-slate-500 mt-1">Tyto hodnoty se automaticky předvyplní, když kliknete na „Nový klient“, abyste ušetřili čas po hovoru.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Výchozí typ webu</label>
+            <select id="setting-default-webtype" onchange="updateAppSetting('defaultWebType', this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Vizitkový web">Vizitkový web</option>
+              <option value="Firemní web">Firemní web</option>
+              <option value="Landing page">Landing page</option>
+              <option value="E-shop / Katalog">E-shop / Katalog</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Výchozí styl vzhledu</label>
+            <select id="setting-default-style" onchange="updateAppSetting('defaultStyle', this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Moderní a čistý">Moderní a čistý</option>
+              <option value="Firemní a seriózní">Firemní a seriózní</option>
+              <option value="Výrazný a odvážný">Výrazný a odvážný</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Výchozí termín dodání</label>
+            <select id="setting-default-days" onchange="updateAppSetting('defaultDays', parseInt(this.value, 10))" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="5">Za 5 dní</option>
+              <option value="7">Za 7 dní</option>
+              <option value="10">Za 10 dní</option>
+              <option value="14">Za 14 dní</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Správa dat a ukázek -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Správa dat a zálohy</h2>
+            <p class="text-xs text-slate-500 mt-1">Vše se automaticky ukládá v tomto prohlížeči. Můžete vymazat ukázky a začít načisto, nebo snadno přenést stav přes JSON.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button onclick="loadSampleData()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
+              Načíst ukázky
+            </button>
+            <button onclick="clearAllOrders()" class="px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-100 transition">
+              Vymazat ukázky
+            </button>
+          </div>
+        </div>
+        <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <span class="text-xs font-semibold text-slate-500">Přenos dat mezi počítači v týmu:</span>
+          <div class="flex items-center gap-2.5">
+            <button onclick="exportBackupJson()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              Exportovat zálohu (JSON)
+            </button>
+            <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-xs font-bold text-indigo-700 cursor-pointer transition">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              Importovat zálohu (JSON)
+              <input type="file" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- MODÁLNÍ OKNO: DETAIL ZAKÁZKY (PŘEHLED ZADÁNÍ PRO TVŮRCE I OBCHODNÍKA)   -->
+  <!-- ======================================================================= -->
+  <div id="order-modal" onclick="if (event.target === this) closeOrderModal()" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white w-full max-w-xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div id="order-modal-body">
+        <!-- Generováno přes JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast oznámení -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ======================================================================= -->
+  <!-- JAVASCRIPT LOGIKA SYSTÉMU WEBOS                                         -->
+  <!-- ======================================================================= -->
+  <script>
+    const STORAGE_KEY = 'webos_v4_state';
+
+    // Výchozí 3 členové týmu
+    const DEFAULT_MEMBERS = [
+      {
+        id: 'm1',
+        name: 'Kryštof',
+        role: 'sales', // 'sales' = Obchodník, 'builder' = Tvůrce webů
+        available: true,
+        capacity: 0, // 0 = neomezeně (pro obchodníka)
+        contact: 'krystof@webos.cz',
+        specialty: 'Obchod, hovory a prezentace klientům'
+      },
+      {
+        id: 'm2',
+        name: 'Matěj',
+        role: 'builder',
+        available: true,
+        capacity: 12,
+        contact: 'matej@webos.cz',
+        specialty: 'Firemní weby a moderní design'
+      },
+      {
+        id: 'm3',
+        name: 'Lukáš',
+        role: 'builder',
+        available: true,
+        capacity: 12,
+        contact: 'lukas@webos.cz',
+        specialty: 'Landing pages, weby a e-shopy'
+      }
+    ];
+
+    const DEFAULT_SETTINGS = {
+      defaultWebType: 'Vizitkový web',
+      defaultStyle: 'Moderní a čistý',
+      defaultDays: 7
+    };
+
+    // Pomocná funkce pro datum posunuté o N dní od dneška (YYYY-MM-DD) v lokálním čase
+    function getRelativeDateStr(daysOffset) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysOffset);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    // Výchozí 2 přehledné ukázkové zakázky
+    function createSampleOrders() {
+      return [
+        {
+          id: 'ord-1',
+          client: 'Truhlářství & Interiéry Dvořák',
+          contact: '+420 775 412 890',
+          webType: 'Firemní web',
+          style: 'Moderní a čistý',
+          extras: ['Fotky má', 'Doménu má'],
+          createdDate: getRelativeDateStr(-1),
+          deadlineDate: getRelativeDateStr(5),
+          notes: 'Chtějí ukázat fotky kuchyní na míru a jednoduchý kontakt na zavolání.',
+          builderId: 'm2', // Matěj
+          salesId: 'm1',   // Kryštof
+          status: 'building' // 'building' | 'presentation' | 'done'
+        },
+        {
+          id: 'ord-2',
+          client: 'Autoservis Rychlý Klíč',
+          contact: 'info@autoservis-klic.cz',
+          webType: 'Landing page',
+          style: 'Firemní a seriózní',
+          extras: ['Texty má', 'Doménu má'],
+          createdDate: getRelativeDateStr(0),
+          deadlineDate: getRelativeDateStr(8),
+          notes: 'Potřebují rychlé objednání na přezutí pneu a servis klimatizace.',
+          builderId: 'm3', // Lukáš
+          salesId: 'm1',   // Kryštof
+          status: 'building'
+        }
+      ];
+    }
+
+    let state = loadState();
+    let activeTab = 'overview';
+    let orderFilter = 'active'; // 'active' | 'building' | 'presentation' | 'done'
+    let calendarDate = new Date();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.members) && Array.isArray(parsed.orders)) {
+            // Doplnění kapacity a detailů u starších uložených dat
+            parsed.members = parsed.members.map(m => ({
+              ...m,
+              capacity: typeof m.capacity === 'number' ? m.capacity : (m.role === 'builder' ? 12 : 0),
+              contact: m.contact || '',
+              specialty: m.specialty || (m.role === 'builder' ? 'Tvorba kompletních webů' : 'Obchod a prezentace')
+            }));
+            parsed.settings = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      return {
+        members: JSON.parse(JSON.stringify(DEFAULT_MEMBERS)),
+        orders: createSampleOrders(),
+        settings: { ...DEFAULT_SETTINGS }
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // PŘEPÍNÁNÍ 4 ZÁLOŽEK A AKTUALIZACE POČÍTADEL
+    // -------------------------------------------------------------------------
+    function updateNavBadges() {
+      const activeOrdersCount = state.orders.filter(o => o.status !== 'done').length;
+      const totalEventsCount = state.orders.length * 2;
+
+      const overviewBadge = document.getElementById('nav-badge-overview');
+      const calendarBadge = document.getElementById('nav-badge-calendar');
+
+      if (overviewBadge) {
+        overviewBadge.textContent = activeOrdersCount;
+        overviewBadge.className = activeTab === 'overview'
+          ? 'text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-white/20 text-white'
+          : 'text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700';
+      }
+
+      if (calendarBadge) {
+        calendarBadge.textContent = totalEventsCount;
+        calendarBadge.className = activeTab === 'calendar'
+          ? 'text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-white/20 text-white'
+          : 'text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700';
+      }
+    }
+
+    function switchTab(tabName) {
+      activeTab = tabName;
+      ['overview', 'new', 'calendar', 'settings'].forEach(t => {
+        const viewEl = document.getElementById(`view-${t}`);
+        const btnEl = document.getElementById(`tab-${t}`);
+        if (t === tabName) {
+          viewEl.classList.remove('hidden');
+          btnEl.className = 'tab-active flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap';
+        } else {
+          viewEl.classList.add('hidden');
+          btnEl.className = 'flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition whitespace-nowrap';
+        }
+      });
+
+      if (tabName === 'new') {
+        prepareNewClientForm();
+      }
+      renderAll();
+    }
+
+    // -------------------------------------------------------------------------
+    // VÝPOČET VYTÍŽENÍ A VÝBĚR NEJVOLNĚJŠÍHO TVŮRCE WEBŮ
+    // -------------------------------------------------------------------------
+    function getMemberActiveOrders(member) {
+      if (member.role === 'builder') {
+        return state.orders.filter(o => o.builderId === member.id && o.status === 'building');
+      } else {
+        return state.orders.filter(o => o.salesId === member.id && o.status === 'presentation');
+      }
+    }
+
+    function findBestAvailableBuilder() {
+      const builders = state.members.filter(m => m.role === 'builder');
+      if (builders.length === 0) return state.members[0];
+
+      // Upřednostníme ty, kteří nemají zapnutou Pauzu a mají ještě volnou kapacitu
+      const availableWithSpace = builders.filter(b => {
+        if (!b.available) return false;
+        if (!b.capacity || b.capacity <= 0) return true;
+        return getMemberActiveOrders(b).length < b.capacity;
+      });
+      const availableBuilders = builders.filter(b => b.available);
+      const pool = availableWithSpace.length > 0
+        ? availableWithSpace
+        : (availableBuilders.length > 0 ? availableBuilders : builders);
+
+      // Vybereme tvůrce s nejmenším počtem rozdělaných webů
+      let best = pool[0];
+      let minCount = getMemberActiveOrders(best).length;
+
+      pool.forEach(b => {
+        const count = getMemberActiveOrders(b).length;
+        if (count < minCount) {
+          minCount = count;
+          best = b;
+        }
+      });
+
+      return best;
+    }
+
+    function getSalesMember() {
+      return state.members.find(m => m.role === 'sales') || state.members[0];
+    }
+
+    // -------------------------------------------------------------------------
+    // 1. VYKRESLENÍ ZÁLOŽKY "PŘEHLED"
+    // -------------------------------------------------------------------------
+    function setOrderFilter(filter) {
+      orderFilter = filter;
+      ['active', 'building', 'presentation', 'done'].forEach(f => {
+        const btn = document.getElementById(`filter-${f}`);
+        if (!btn) return;
+        if (f === filter) {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+        }
+      });
+      renderOrdersList();
+    }
+
+    function renderOverview() {
+      // 1. 3 karty členů týmu
+      const cardsContainer = document.getElementById('team-overview-cards');
+      cardsContainer.innerHTML = state.members.map(member => {
+        const activeOrders = getMemberActiveOrders(member);
+        const isBuilder = member.role === 'builder';
+
+        let statusBadge = '';
+        if (!member.available) {
+          statusBadge = `<span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">Pauza</span>`;
+        } else if (isBuilder && member.capacity > 0 && activeOrders.length >= member.capacity) {
+          statusBadge = `<span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Plná kapacita</span>`;
+        } else if (activeOrders.length === 0) {
+          statusBadge = `<span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Volný</span>`;
+        } else {
+          const label = isBuilder
+            ? (activeOrders.length === 1 ? '1 rozdělaný web' : `${activeOrders.length} rozdělané weby`)
+            : (activeOrders.length === 1 ? '1 web k prezentaci' : `${activeOrders.length} weby k prezentaci`);
+          statusBadge = `<span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200"><span class="w-2 h-2 rounded-full bg-indigo-600"></span>${label}</span>`;
+        }
+
+        // Ukazatel kapacity pro tvůrce (např. 1 / 12 webů) nebo Neomezeno pro obchodníka
+        let capacityHtml = '';
+        if (isBuilder && member.capacity > 0) {
+          const pct = Math.min(100, Math.round((activeOrders.length / member.capacity) * 100));
+          const freeCount = Math.max(0, member.capacity - activeOrders.length);
+          const barColor = pct >= 90 ? 'bg-rose-500' : (pct >= 65 ? 'bg-amber-500' : 'bg-indigo-600');
+          capacityHtml = `
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-slate-600">Kapacita: <strong class="text-slate-900">${activeOrders.length} / ${member.capacity}</strong> webů</span>
+                <span class="font-semibold ${freeCount === 0 ? 'text-rose-600' : 'text-emerald-700'}">${freeCount === 0 ? 'Plno' : `Volno: ${freeCount}`}</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        } else {
+          capacityHtml = `
+            <div class="flex items-center justify-between text-xs bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
+              <span class="font-bold text-slate-600">Kapacita zakázek:</span>
+              <span class="font-extrabold text-indigo-700">Neomezeno (∞)</span>
+            </div>
+          `;
+        }
+
+        const currentWorkHtml = activeOrders.length === 0
+          ? `<p class="text-sm text-slate-400 italic">${isBuilder ? 'Připraven převzít nový web' : 'Volá novým klientům'}</p>`
+          : `<div class="space-y-1.5">
+              ${activeOrders.map(o => `
+                <button onclick="openOrderModal('${o.id}')" class="w-full text-left flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 hover:bg-indigo-50/70 border border-slate-200/80 transition group">
+                  <span class="text-xs font-bold text-slate-800 group-hover:text-indigo-700 truncate">${escapeHtml(o.client)}</span>
+                  <span class="text-[11px] font-semibold text-slate-500 shrink-0">do ${formatCzDateShort(o.deadlineDate)}</span>
+                </button>
+              `).join('')}
+            </div>`;
+
+        return `
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  ${isBuilder ? 'Tvůrce webů' : 'Obchodník'}
+                </div>
+                <h3 class="text-xl font-extrabold text-slate-900 mt-0.5">${escapeHtml(member.name)}</h3>
+                ${member.specialty ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHtml(member.specialty)}</p>` : ''}
+              </div>
+              ${statusBadge}
+            </div>
+            ${capacityHtml}
+            <div class="pt-3 border-t border-slate-100">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Právě řeší:</div>
+              ${currentWorkHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderOrdersList();
+    }
+
+    function renderOrdersList() {
+      const buildingOrders = state.orders.filter(o => o.status === 'building');
+      const presentationOrders = state.orders.filter(o => o.status === 'presentation');
+      const activeOrders = state.orders.filter(o => o.status !== 'done');
+      const doneOrders = state.orders.filter(o => o.status === 'done');
+
+      document.getElementById('count-active').textContent = activeOrders.length;
+      document.getElementById('count-building').textContent = buildingOrders.length;
+      document.getElementById('count-presentation').textContent = presentationOrders.length;
+      document.getElementById('count-done').textContent = doneOrders.length;
+
+      let listToShow = activeOrders;
+      if (orderFilter === 'building') listToShow = buildingOrders;
+      else if (orderFilter === 'presentation') listToShow = presentationOrders;
+      else if (orderFilter === 'done') listToShow = doneOrders;
+
+      const listContainer = document.getElementById('orders-list');
+
+      if (listToShow.length === 0) {
+        listContainer.innerHTML = `
+          <div class="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center">
+            <p class="text-base font-bold text-slate-700">
+              V této sekci teď nejsou žádné zakázky
+            </p>
+            <p class="text-sm text-slate-500 mt-1">
+              ${orderFilter === 'done' ? 'Jakmile obchodník odprezentuje hotový web, přesune se sem.' : 'Klikněte na „Zadat nového klienta“ nebo přepněte filtr výše.'}
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      listContainer.innerHTML = listToShow.map(order => {
+        const builder = state.members.find(m => m.id === order.builderId) || { name: 'Tvůrce' };
+        const sales = state.members.find(m => m.id === order.salesId) || { name: 'Obchodník' };
+
+        // Stavový štítek + hlavní akční tlačítko
+        let stepBadge = '';
+        let actionBtn = '';
+
+        if (order.status === 'building') {
+          stepBadge = `<span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">1. Tvoří se web (${escapeHtml(builder.name)})</span>`;
+          actionBtn = `
+            <button onclick="event.stopPropagation(); advanceOrderStatus('${order.id}', 'presentation')" class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-xs transition">
+              <span>Předat k prezentaci</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          `;
+        } else if (order.status === 'presentation') {
+          stepBadge = `<span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-purple-50 text-purple-800 border border-purple-200">2. Předáno k prezentaci (${escapeHtml(sales.name)})</span>`;
+          actionBtn = `
+            <button onclick="event.stopPropagation(); advanceOrderStatus('${order.id}', 'building')" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-600 transition">
+              Vrátit k úpravě
+            </button>
+            <button onclick="event.stopPropagation(); advanceOrderStatus('${order.id}', 'done')" class="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-xs transition">
+              <i data-lucide="check" class="w-4 h-4"></i>
+              <span>Označit jako hotové</span>
+            </button>
+          `;
+        } else {
+          stepBadge = `<span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">3. Hotovo</span>`;
+          actionBtn = `
+            <button onclick="event.stopPropagation(); openOrderModal('${order.id}')" class="inline-flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl transition">
+              Zobrazit zadání
+            </button>
+          `;
+        }
+
+        const extrasSummary = (order.extras && order.extras.length > 0)
+          ? ` • Podklady: <span class="font-medium text-slate-800">${escapeHtml(order.extras.join(', '))}</span>`
+          : '';
+
+        return `
+          <div onclick="openOrderModal('${order.id}')" class="bg-white border border-slate-200 hover:border-indigo-300 rounded-2xl p-5 sm:p-6 shadow-xs hover:shadow-md transition cursor-pointer">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <!-- Levá část: Klient, typ webu a lidé -->
+              <div class="space-y-2">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  ${stepBadge}
+                  <span class="text-xs font-bold text-slate-500 flex items-center gap-1">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                    Termín předání: <strong class="text-slate-800">${formatCzDate(order.deadlineDate)}</strong>
+                  </span>
+                </div>
+
+                <div>
+                  <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">${escapeHtml(order.client)}</h3>
+                  <p class="text-sm text-slate-600 mt-0.5">
+                    ${escapeHtml(order.webType)} • Styl: <span class="font-medium text-slate-800">${escapeHtml(order.style)}</span>${extrasSummary}
+                  </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-600">
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+                    Tvůrce webu: <strong class="text-slate-900">${escapeHtml(builder.name)}</strong>
+                  </span>
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    Obchodník: <strong class="text-slate-900">${escapeHtml(sales.name)}</strong>
+                  </span>
+                  <span class="text-slate-400">|</span>
+                  <span class="text-slate-600 font-medium">${escapeHtml(order.contact)}</span>
+                </div>
+              </div>
+
+              <!-- Pravá část: Přehledné akční tlačítko -->
+              <div class="flex flex-wrap items-center gap-2.5 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+                ${actionBtn}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function advanceOrderStatus(orderId, newStatus) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+
+      order.status = newStatus;
+      saveState();
+      renderAll();
+
+      const sales = state.members.find(m => m.id === order.salesId) || { name: 'obchodníkovi' };
+      const builder = state.members.find(m => m.id === order.builderId) || { name: 'tvůrci' };
+
+      if (newStatus === 'presentation') {
+        showToast('Předáno k prezentaci', `Zakázka ${order.client} čeká na prezentaci (${sales.name}).`);
+      } else if (newStatus === 'building') {
+        showToast('Vráceno k úpravě', `Zakázka ${order.client} byla vrácena tvůrci (${builder.name}).`);
+      } else if (newStatus === 'done') {
+        showToast('Označeno jako hotové', `${order.client} je úspěšně dokončena.`);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. FORMULÁŘ "NOVÝ KLIENT" (KLIKACÍ VOLBY + AUTO PŘIŘAZENÍ TVŮRCI)
+    // -------------------------------------------------------------------------
+    function prepareNewClientForm() {
+      const s = state.settings || DEFAULT_SETTINGS;
+      const deadlineInput = document.getElementById('input-deadline');
+      if (!deadlineInput.value) {
+        deadlineInput.value = getRelativeDateStr(s.defaultDays || 7);
+      }
+
+      // Předvyplnění výchozího typu webu
+      document.querySelectorAll('#chips-web-type button').forEach(btn => {
+        if (btn.textContent.trim() === s.defaultWebType) {
+          selectSingleChip('webType', btn, s.defaultWebType);
+        }
+      });
+
+      // Předvyplnění výchozího stylu vzhledu
+      document.querySelectorAll('#chips-style button').forEach(btn => {
+        if (btn.textContent.trim() === s.defaultStyle) {
+          selectSingleChip('style', btn, s.defaultStyle);
+        }
+      });
+
+      autoSelectBestBuilder();
+    }
+
+    function autoSelectBestBuilder() {
+      const builders = state.members.filter(m => m.role === 'builder');
+      const availableBuilders = builders.filter(b => b.available);
+      const warningBox = document.getElementById('builder-warning-box');
+
+      if (availableBuilders.length === 0) {
+        warningBox.classList.remove('hidden');
+      } else {
+        warningBox.classList.add('hidden');
+      }
+
+      const bestBuilder = findBestAvailableBuilder();
+      if (bestBuilder) {
+        renderBuilderSelector(bestBuilder.id);
+      }
+    }
+
+    function setDeadlineDays(days) {
+      document.getElementById('input-deadline').value = getRelativeDateStr(days);
+    }
+
+    function renderBuilderSelector(selectedId) {
+      document.getElementById('input-assigned-builder').value = selectedId;
+      const builders = state.members.filter(m => m.role === 'builder');
+      const box = document.getElementById('builder-selector-box');
+
+      if (builders.length === 0) {
+        box.innerHTML = `<div class="col-span-2 text-xs text-rose-700 font-bold">V Nastavení není nastaven žádný tvůrce webů.</div>`;
+        return;
+      }
+
+      box.innerHTML = builders.map(b => {
+        const activeCount = getMemberActiveOrders(b).length;
+        const cap = b.capacity && b.capacity > 0 ? b.capacity : 0;
+        const isFull = cap > 0 && activeCount >= cap;
+        const isSelected = b.id === selectedId;
+        const countLabel = cap > 0
+          ? `Obsazeno: ${activeCount} / ${cap} webů ${isFull ? '(Plno)' : `(volno ${cap - activeCount})`}`
+          : (activeCount === 0 ? 'Úplně volný (0 webů)' : `Pracuje na ${activeCount} webech`);
+
+        return `
+          <button
+            type="button"
+            onclick="renderBuilderSelector('${b.id}')"
+            class="flex items-center justify-between p-3.5 rounded-xl border text-left transition ${isSelected ? 'bg-white border-indigo-600 ring-2 ring-indigo-600/20 shadow-xs' : 'bg-white/60 border-slate-200 hover:bg-white'}"
+          >
+            <div>
+              <div class="font-extrabold text-sm text-slate-900 flex items-center gap-2">
+                ${escapeHtml(b.name)}
+                ${!b.available ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">Pauza</span>' : ''}
+                ${isFull ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">Plno</span>' : ''}
+              </div>
+              <div class="text-xs text-slate-500 mt-0.5">${countLabel}</div>
+            </div>
+            <div class="w-5 h-5 rounded-full border flex items-center justify-center ${isSelected ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300'}">
+              ${isSelected ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function selectSingleChip(group, btn, value) {
+      if (group === 'webType') {
+        document.getElementById('input-web-type').value = value;
+        document.querySelectorAll('#chips-web-type button').forEach(b => {
+          b.className = 'chip-default text-left px-4 py-3 rounded-xl border text-sm font-semibold transition';
+        });
+        btn.className = 'chip-selected text-left px-4 py-3 rounded-xl border text-sm font-semibold transition';
+      } else if (group === 'style') {
+        document.getElementById('input-style').value = value;
+        document.querySelectorAll('#chips-style button').forEach(b => {
+          b.className = 'chip-default px-4 py-2.5 rounded-xl border text-sm font-semibold transition';
+        });
+        btn.className = 'chip-selected px-4 py-2.5 rounded-xl border text-sm font-semibold transition';
+      }
+    }
+
+    function toggleExtraChip(btn) {
+      const val = btn.getAttribute('data-value');
+      const isCurrentlySelected = btn.classList.contains('chip-selected');
+      const allBtns = Array.from(document.querySelectorAll('#chips-extras button'));
+
+      if (val === 'Vše připravíme my' && !isCurrentlySelected) {
+        // Odškrtneme ostatní podklady
+        allBtns.forEach(b => {
+          setChipState(b, b === btn);
+        });
+        return;
+      }
+
+      if (val !== 'Vše připravíme my' && !isCurrentlySelected) {
+        // Odškrtneme "Vše připravíme my"
+        const allOursBtn = allBtns.find(b => b.getAttribute('data-value') === 'Vše připravíme my');
+        if (allOursBtn) setChipState(allOursBtn, false);
+      }
+
+      setChipState(btn, !isCurrentlySelected);
+    }
+
+    function setChipState(btn, selected) {
+      const icon = btn.querySelector('i');
+      if (selected) {
+        btn.classList.remove('chip-default');
+        btn.classList.add('chip-selected');
+        if (icon) icon.classList.remove('opacity-50');
+      } else {
+        btn.classList.remove('chip-selected');
+        btn.classList.add('chip-default');
+        if (icon) icon.classList.add('opacity-50');
+      }
+    }
+
+    function handleCreateOrder(event) {
+      event.preventDefault();
+
+      const client = document.getElementById('input-client').value.trim();
+      const contact = document.getElementById('input-contact').value.trim();
+      if (!client || !contact) return;
+
+      const webType = document.getElementById('input-web-type').value;
+      const style = document.getElementById('input-style').value;
+      const deadlineDate = document.getElementById('input-deadline').value;
+      const notes = document.getElementById('input-notes').value.trim();
+      const builderId = document.getElementById('input-assigned-builder').value || findBestAvailableBuilder().id;
+      const salesId = getSalesMember().id;
+
+      const extras = Array.from(document.querySelectorAll('#chips-extras button.chip-selected'))
+        .map(btn => btn.getAttribute('data-value'));
+
+      const newOrder = {
+        id: 'ord-' + Date.now(),
+        client,
+        contact,
+        webType,
+        style,
+        extras,
+        createdDate: getRelativeDateStr(0),
+        deadlineDate,
+        notes,
+        builderId,
+        salesId,
+        status: 'building'
+      };
+
+      state.orders.unshift(newOrder);
+      saveState();
+
+      // Reset formuláře do výchozího stavu
+      document.getElementById('new-client-form').reset();
+      document.getElementById('input-deadline').value = getRelativeDateStr(7);
+
+      // Reset formuláře do výchozího stavu podle Nastavení
+      const s = state.settings || DEFAULT_SETTINGS;
+      document.getElementById('new-client-form').reset();
+      document.getElementById('input-deadline').value = getRelativeDateStr(s.defaultDays || 7);
+      prepareNewClientForm();
+
+      const assignedBuilder = state.members.find(m => m.id === builderId) || { name: 'Tvůrce' };
+      showToast(
+        `Web zadán a přiřazen: ${assignedBuilder.name}`,
+        `${client} — termín ${formatCzDate(deadlineDate)} se automaticky zapsal do kalendáře.`
+      );
+
+      switchTab('overview');
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. SPOLEČNÝ KALENDÁŘ (READ-ONLY)
+    // -------------------------------------------------------------------------
+    function resetCalendarToToday() {
+      calendarDate = new Date();
+      renderCalendar();
+    }
+
+    function changeCalendarMonth(delta) {
+      calendarDate.setMonth(calendarDate.getMonth() + delta);
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const year = calendarDate.getFullYear();
+      const month = calendarDate.getMonth();
+
+      const monthFormatter = new Intl.DateTimeFormat('cs-CZ', { month: 'long', year: 'numeric' });
+      document.getElementById('calendar-month-label').textContent = monthFormatter.format(calendarDate);
+
+      // První den v měsíci (0 = Neděle -> převedeme na 0 = Pondělí)
+      const firstDayOfMonth = new Date(year, month, 1);
+      let startWeekday = firstDayOfMonth.getDay() - 1;
+      if (startWeekday < 0) startWeekday = 6;
+
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const totalCells = Math.ceil((startWeekday + daysInMonth) / 7) * 7;
+
+      // Posbíráme všechny události ze zakázek
+      const eventsByDate = {};
+      state.orders.forEach(order => {
+        const builder = state.members.find(m => m.id === order.builderId) || { name: '?' };
+
+        // 1. Datum zadání / startu zakázky
+        if (order.createdDate) {
+          if (!eventsByDate[order.createdDate]) eventsByDate[order.createdDate] = [];
+          eventsByDate[order.createdDate].push({
+            type: 'start',
+            orderId: order.id,
+            label: `Start: ${order.client} (${builder.name})`
+          });
+        }
+
+        // 2. Termín předání webu podle stavu zakázky
+        if (order.deadlineDate) {
+          if (!eventsByDate[order.deadlineDate]) eventsByDate[order.deadlineDate] = [];
+          let evType = 'deadline-building';
+          let evLabel = `Termín: ${order.client}`;
+
+          if (order.status === 'presentation') {
+            evType = 'deadline-presentation';
+            evLabel = `Termín: ${order.client}`;
+          } else if (order.status === 'done') {
+            evType = 'deadline-done';
+            evLabel = `Hotovo: ${order.client}`;
+          }
+
+          eventsByDate[order.deadlineDate].push({
+            type: evType,
+            orderId: order.id,
+            label: evLabel
+          });
+        }
+      });
+
+      const todayStr = getRelativeDateStr(0);
+      const grid = document.getElementById('calendar-grid');
+      let cellsHtml = '';
+
+      for (let i = 0; i < totalCells; i++) {
+        const dayNum = i - startWeekday + 1;
+        if (dayNum < 1 || dayNum > daysInMonth) {
+          cellsHtml += `<div class="bg-slate-50/60 min-h-[95px] sm:min-h-[115px] p-2"></div>`;
+          continue;
+        }
+
+        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+        const isToday = dateStr === todayStr;
+        const dayEvents = eventsByDate[dateStr] || [];
+
+        const eventsHtml = dayEvents.map(ev => {
+          let pillClass = 'bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100';
+          if (ev.type === 'deadline-building') {
+            pillClass = 'bg-amber-500 text-white hover:bg-amber-600';
+          } else if (ev.type === 'deadline-presentation') {
+            pillClass = 'bg-purple-600 text-white hover:bg-purple-700';
+          } else if (ev.type === 'deadline-done') {
+            pillClass = 'bg-emerald-600 text-white hover:bg-emerald-700';
+          }
+
+          return `
+            <button
+              onclick="openOrderModal('${ev.orderId}')"
+              class="w-full text-left text-[11px] font-bold px-2 py-1 rounded-lg truncate transition block ${pillClass}"
+              title="${escapeHtml(ev.label)}"
+            >
+              ${escapeHtml(ev.label)}
+            </button>
+          `;
+        }).join('');
+
+        cellsHtml += `
+          <div class="min-h-[95px] sm:min-h-[115px] p-1.5 sm:p-2 bg-white flex flex-col gap-1 ${isToday ? 'ring-2 ring-inset ring-indigo-500 bg-indigo-50/20' : ''}">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold ${isToday ? 'w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center' : 'text-slate-700'}">
+                ${dayNum}
+              </span>
+            </div>
+            <div class="space-y-1 mt-0.5">
+              ${eventsHtml}
+            </div>
+          </div>
+        `;
+      }
+
+      grid.innerHTML = cellsHtml;
+
+      // Seznam nejbližších termínů pod kalendářem
+      const upcomingContainer = document.getElementById('calendar-upcoming-list');
+      const sortedOrders = [...state.orders]
+        .filter(o => o.status !== 'done')
+        .sort((a, b) => a.deadlineDate.localeCompare(b.deadlineDate));
+
+      if (sortedOrders.length === 0) {
+        upcomingContainer.innerHTML = `<p class="text-sm text-slate-400 py-2">Žádné nadcházející termíny předání.</p>`;
+      } else {
+        upcomingContainer.innerHTML = sortedOrders.map(order => {
+          const builder = state.members.find(m => m.id === order.builderId) || { name: '?' };
+          return `
+            <div onclick="openOrderModal('${order.id}')" class="py-3 flex items-center justify-between gap-4 hover:bg-slate-50 px-2 rounded-xl cursor-pointer transition">
+              <div class="flex items-center gap-3">
+                <span class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 font-extrabold text-xs border border-indigo-100">
+                  ${formatCzDate(order.deadlineDate)}
+                </span>
+                <div>
+                  <div class="text-sm font-extrabold text-slate-900">${escapeHtml(order.client)}</div>
+                  <div class="text-xs text-slate-500">Tvůrce: <strong>${escapeHtml(builder.name)}</strong> • ${escapeHtml(order.webType)}</div>
+                </div>
+              </div>
+              <span class="text-xs font-bold text-indigo-600">Detail →</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. NASTAVENÍ TÝMU, UKÁZKOVÝCH DAT A EXPORTU/IMPORTU JSON
+    // -------------------------------------------------------------------------
+    function renderSettings() {
+      const container = document.getElementById('settings-team-list');
+
+      container.innerHTML = state.members.map((member, index) => {
+        const isBuilder = member.role === 'builder';
+        const activeCount = getMemberActiveOrders(member).length;
+
+        const capacityFieldHtml = isBuilder
+          ? `
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-bold text-slate-700">Maximální kapacita webů</label>
+                <span class="text-[11px] font-bold text-indigo-600">Teď: ${activeCount} / ${member.capacity || 12}</span>
+              </div>
+              <input
+                type="number"
+                min="1"
+                max="100"
+                value="${member.capacity || 12}"
+                onchange="updateMemberSetting('${member.id}', 'capacity', Math.max(1, parseInt(this.value, 10) || 12))"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          `
+          : `
+            <div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+              <div class="text-xs font-bold text-slate-700">Kapacita zakázek</div>
+              <div class="text-xs font-semibold text-indigo-700 mt-0.5">Neomezeno (zakázky se obchodníkovi připisují bez limitu)</div>
+            </div>
+          `;
+
+        return `
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                Člen týmu #${index + 1}
+              </div>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${isBuilder ? 'bg-indigo-50 text-indigo-700' : 'bg-amber-50 text-amber-800'}">
+                ${isBuilder ? 'Tvůrce' : 'Obchod'}
+              </span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Jméno</label>
+              <input
+                type="text"
+                value="${escapeHtml(member.name)}"
+                onchange="updateMemberSetting('${member.id}', 'name', this.value)"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Role v týmu</label>
+              <select
+                onchange="updateMemberSetting('${member.id}', 'role', this.value)"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="sales" ${member.role === 'sales' ? 'selected' : ''}>Obchodník (volá a prezentuje)</option>
+                <option value="builder" ${member.role === 'builder' ? 'selected' : ''}>Tvůrce webů (staví celý web)</option>
+              </select>
+            </div>
+
+            ${capacityFieldHtml}
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Zaměření / poznámka</label>
+              <input
+                type="text"
+                value="${escapeHtml(member.specialty || '')}"
+                placeholder="např. Firemní weby a e-shopy"
+                onchange="updateMemberSetting('${member.id}', 'specialty', this.value)"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Kontakt (e-mail / tel.)</label>
+              <input
+                type="text"
+                value="${escapeHtml(member.contact || '')}"
+                placeholder="např. jmeno@webos.cz"
+                onchange="updateMemberSetting('${member.id}', 'contact', this.value)"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Stav dostupnosti</label>
+              <button
+                type="button"
+                onclick="updateMemberSetting('${member.id}', 'available', ${!member.available})"
+                class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-sm font-bold transition ${member.available ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-100 border-slate-300 text-slate-600'}"
+              >
+                <span>${member.available ? 'Aktivní / Volný' : 'Pauza / Nemůže brát zakázky'}</span>
+                <span class="w-2.5 h-2.5 rounded-full ${member.available ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Synchronizace výchozích předvoleb pro nové zakázky
+      const s = state.settings || DEFAULT_SETTINGS;
+      const typeSel = document.getElementById('setting-default-webtype');
+      const styleSel = document.getElementById('setting-default-style');
+      const daysSel = document.getElementById('setting-default-days');
+      if (typeSel) typeSel.value = s.defaultWebType;
+      if (styleSel) styleSel.value = s.defaultStyle;
+      if (daysSel) daysSel.value = String(s.defaultDays);
+    }
+
+    function updateMemberSetting(memberId, field, value) {
+      const member = state.members.find(m => m.id === memberId);
+      if (!member) return;
+      if (field === 'name' && !value.trim()) return;
+      member[field] = typeof value === 'string' ? value.trim() : value;
+      // Pokud se změní role na tvůrce a nemá kapacitu, nastavíme výchozích 12 webů
+      if (field === 'role' && value === 'builder' && (!member.capacity || member.capacity <= 0)) {
+        member.capacity = 12;
+      }
+      saveState();
+      renderAll();
+      showToast('Nastavení uloženo', `Změny u člena ${member.name} byly uloženy.`);
+    }
+
+    function updateAppSetting(field, value) {
+      if (!state.settings) state.settings = { ...DEFAULT_SETTINGS };
+      state.settings[field] = value;
+      saveState();
+      showToast('Předvolba uložena', 'Výchozí nastavení pro nové zakázky bylo aktualizováno.');
+    }
+
+    function updateMemberSetting(memberId, field, value) {
+      const member = state.members.find(m => m.id === memberId);
+      if (!member) return;
+      if (field === 'name' && !String(value).trim()) return;
+      member[field] = typeof value === 'string' ? value.trim() : value;
+      // Pokud se změní role na tvůrce a nemá kapacitu, nastavíme výchozích 12 webů
+      if (field === 'role' && value === 'builder' && (!member.capacity || member.capacity <= 0)) {
+        member.capacity = 12;
+      }
+      saveState();
+      renderAll();
+      if (typeof autoSelectBestBuilder === 'function') {
+        autoSelectBestBuilder();
+      }
+      showToast('Nastavení uloženo', `Změny u člena ${member.name} se ihned projevily všude.`);
+    }
+
+    function updateAppSetting(field, value) {
+      if (!state.settings) state.settings = { ...DEFAULT_SETTINGS };
+      state.settings[field] = value;
+      saveState();
+      if (field === 'defaultDays') {
+        const deadlineInput = document.getElementById('input-deadline');
+        if (deadlineInput) deadlineInput.value = getRelativeDateStr(value || 7);
+      }
+      prepareNewClientForm();
+      renderAll();
+      showToast('Předvolba uložena', 'Výchozí nastavení pro nové zakázky bylo aktualizováno.');
+    }
+
+    function clearAllOrders() {
+      state.orders = [];
+      saveState();
+      renderAll();
+      showToast('Ukázková data vymazána', 'Systém je čistý se 3 členy týmu a připravený na ostrý provoz.');
+      switchTab('overview');
+    }
+
+    function loadSampleData() {
+      state.orders = createSampleOrders();
+      saveState();
+      renderAll();
+      showToast('Ukázková data načtena', 'Načteny 2 ukázkové zakázky pro vyzkoušení.');
+      switchTab('overview');
+    }
+
+    function exportBackupJson() {
+      try {
+        const dataStr = JSON.stringify(state, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `webos-zaloha-${getRelativeDateStr(0)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Záloha exportována', 'Soubor JSON byl stažen do počítače.');
+      } catch (e) {
+        showToast('Chyba exportu', 'Nepodařilo se vytvořit záložní soubor.');
+      }
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && Array.isArray(parsed.members) && Array.isArray(parsed.orders)) {
+            state = parsed;
+            saveState();
+            renderAll();
+            showToast('Záloha úspěšně nahrána', 'Tým i všechny zakázky byly aktualizovány.');
+            switchTab('overview');
+          } else {
+            showToast('Neplatný soubor', 'Soubor nemá správnou strukturu zálohy Webos.');
+          }
+        } catch (err) {
+          showToast('Chyba při čtení souboru', 'Zkontrolujte, zda nahráváte platný JSON.');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    // -------------------------------------------------------------------------
+    // MODÁLNÍ DETAIL ZAKÁZKY (PŘEHLED ZADÁNÍ PRO TVŮRCE I OBCHODNÍKA)
+    // -------------------------------------------------------------------------
+    function openOrderModal(orderId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+
+      const sales = state.members.find(m => m.id === order.salesId) || { name: 'Obchodník' };
+      const builders = state.members.filter(m => m.role === 'builder');
+
+      const extrasHtml = (order.extras && order.extras.length > 0)
+        ? order.extras.map(ex => `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-100 text-xs font-bold"><i data-lucide="check" class="w-3.5 h-3.5"></i>${escapeHtml(ex)}</span>`).join('')
+        : `<span class="text-xs text-slate-400">Bez upřesnění podkladů</span>`;
+
+      let footerAction = '';
+      if (order.status === 'building') {
+        footerAction = `
+          <button onclick="advanceOrderStatus('${order.id}', 'presentation'); closeOrderModal();" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold px-5 py-2.5 rounded-xl transition">
+            <span>Předat k prezentaci</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        `;
+      } else if (order.status === 'presentation') {
+        footerAction = `
+          <button onclick="advanceOrderStatus('${order.id}', 'building'); closeOrderModal();" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 transition">
+            Vrátit k úpravě
+          </button>
+          <button onclick="advanceOrderStatus('${order.id}', 'done'); closeOrderModal();" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-5 py-2.5 rounded-xl transition">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Označit jako hotové</span>
+          </button>
+        `;
+      }
+
+      document.getElementById('order-modal-body').innerHTML = `
+        <div class="p-6 border-b border-slate-100 flex items-start justify-between gap-4">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-indigo-600">Zadání zakázky z hovoru</div>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-0.5">${escapeHtml(order.client)}</h2>
+            <p class="text-sm font-semibold text-slate-600 mt-1">${escapeHtml(order.contact)}</p>
+          </div>
+          <button onclick="closeOrderModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div class="p-6 space-y-5">
+          <!-- Klíčové parametry -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+            <div>
+              <div class="text-xs font-semibold text-slate-500">Typ webu</div>
+              <div class="text-sm font-extrabold text-slate-900 mt-0.5">${escapeHtml(order.webType)}</div>
+            </div>
+            <div>
+              <div class="text-xs font-semibold text-slate-500">Styl vzhledu</div>
+              <div class="text-sm font-extrabold text-slate-900 mt-0.5">${escapeHtml(order.style)}</div>
+            </div>
+            <div>
+              <div class="text-xs font-semibold text-slate-500">Termín předání</div>
+              <div class="text-sm font-extrabold text-indigo-700 mt-0.5">${formatCzDate(order.deadlineDate)}</div>
+            </div>
+          </div>
+
+          <!-- Podklady od klienta -->
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Podklady od klienta</div>
+            <div class="flex flex-wrap gap-2">
+              ${extrasHtml}
+            </div>
+          </div>
+
+          <!-- Poznámka z hovoru -->
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Poznámka z hovoru</div>
+            <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 text-sm text-slate-800 leading-relaxed">
+              ${order.notes ? escapeHtml(order.notes) : 'Bez dalších poznámek.'}
+            </div>
+          </div>
+
+          <!-- Přiřazený tvůrce webu (možnost změnit) -->
+          <div class="flex items-center justify-between gap-4 pt-2 border-t border-slate-100">
+            <div>
+              <div class="text-xs font-bold text-slate-700">Tvůrce celého webu:</div>
+              <div class="text-xs text-slate-500">Zadal obchodník: ${escapeHtml(sales.name)} (start ${formatCzDateShort(order.createdDate)})</div>
+            </div>
+            <select
+              onchange="changeOrderBuilder('${order.id}', this.value)"
+              class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              ${builders.map(b => `<option value="${b.id}" ${b.id === order.builderId ? 'selected' : ''}>${escapeHtml(b.name)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+
+        <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <button onclick="deleteOrder('${order.id}')" class="text-xs font-bold text-rose-600 hover:text-rose-700 px-3 py-2 rounded-xl hover:bg-rose-50 transition">
+            Smazat zakázku
+          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="closeOrderModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-200/70 transition">
+              Zavřít
+            </button>
+            ${footerAction}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('order-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeOrderModal() {
+      document.getElementById('order-modal').classList.add('hidden');
+    }
+
+    function changeOrderBuilder(orderId, newBuilderId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      order.builderId = newBuilderId;
+      saveState();
+      renderAll();
+      const b = state.members.find(m => m.id === newBuilderId);
+      showToast('Tvůrce změněn', `Zakázku nyní dělá ${b ? b.name : ''}.`);
+    }
+
+    function deleteOrder(orderId) {
+      state.orders = state.orders.filter(o => o.id !== orderId);
+      saveState();
+      closeOrderModal();
+      renderAll();
+      showToast('Zakázka smazána', 'Zakázka byla odstraněna ze systému i kalendáře.');
+    }
+
+    // -------------------------------------------------------------------------
+    // POMOCNÉ FUNKCE
+    // -------------------------------------------------------------------------
+    function renderAll() {
+      updateNavBadges();
+      renderOverview();
+      renderCalendar();
+      renderSettings();
+      if (document.getElementById('builder-selector-box')) {
+        const currentSelected = document.getElementById('input-assigned-builder')?.value;
+        const stillBuilder = state.members.some(m => m.id === currentSelected && m.role === 'builder');
+        if (stillBuilder) {
+          renderBuilderSelector(currentSelected);
+        } else {
+          autoSelectBestBuilder();
+        }
+      }
+      lucide.createIcons();
+    }
+
+    function formatCzDate(isoStr) {
+      if (!isoStr) return '';
+      const parts = isoStr.split('-');
+      if (parts.length !== 3) return isoStr;
+      return `${parseInt(parts[2], 10)}. ${parseInt(parts[1], 10)}. ${parts[0]}`;
+    }
+
+    function formatCzDateShort(isoStr) {
+      if (!isoStr) return '';
+      const parts = isoStr.split('-');
+      if (parts.length !== 3) return isoStr;
+      return `${parseInt(parts[2], 10)}. ${parseInt(parts[1], 10)}.`;
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(title, text) {
+      const box = document.getElementById('toast-box');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto bg-slate-900 text-white px-4 py-3.5 rounded-2xl shadow-xl border border-slate-700 max-w-sm transition-all duration-300';
+      el.innerHTML = `
+        <div class="text-sm font-bold">${escapeHtml(title)}</div>
+        <div class="text-xs text-slate-300 mt-0.5">${escapeHtml(text)}</div>
+      `;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
+
+    // Start aplikace
+    window.addEventListener('DOMContentLoaded', () => {
+      const s = state.settings || DEFAULT_SETTINGS;
+      document.getElementById('input-deadline').value = getRelativeDateStr(s.defaultDays || 7);
+      prepareNewClientForm();
+      renderAll();
+    });
+
+    // Zavření modálu klávesou Escape
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeOrderModal();
+    });
+  </script>
+</body>
+</html>
