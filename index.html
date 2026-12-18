@@ -179,7 +179,7 @@
 
         <!-- Krok 1: Základní údaje -->
         <div class="space-y-4">
-          <h2 class="text-sm font-extrabold uppercase tracking-wider text-indigo-600">1. O koho jde</h2>
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-indigo-600">1. O koho jde a současný web</h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-sm font-bold text-slate-800 mb-1.5">Název firmy / klienta *</label>
@@ -190,11 +190,22 @@
               <input type="text" id="input-contact" required placeholder="např. +420 777 123 456" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
           </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Stávající / starý web (nepovinné)</label>
+              <input type="text" id="input-old-web" placeholder="např. www.staryweb.cz (nebo nechte prázdné)" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Inspirace / web, který se líbí (nepovinné)</label>
+              <input type="text" id="input-inspiration" placeholder="např. www.konkurence.cz" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
         </div>
 
         <!-- Krok 2: Typ webu (přednastavené klikací pilulky) -->
         <div class="space-y-3">
-          <h2 class="text-sm font-extrabold uppercase tracking-wider text-indigo-600">2. Typ webu</h2>
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-indigo-600">2. Typ webu a hlavní cíl</h2>
           <div id="chips-web-type" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button type="button" onclick="selectSingleChip('webType', this, 'Vizitkový web')" class="chip-selected text-left px-4 py-3 rounded-xl border text-sm font-semibold transition">
               Vizitkový web
@@ -210,11 +221,30 @@
             </button>
           </div>
           <input type="hidden" id="input-web-type" value="Vizitkový web" />
+
+          <div class="pt-2">
+            <label class="block text-xs font-bold text-slate-700 mb-2">Hlavní cíl webu (co má návštěvník udělat)</label>
+            <div id="chips-goal" class="flex flex-wrap gap-2">
+              <button type="button" onclick="selectSingleChip('goal', this, 'Zavolat / Napsat')" class="chip-selected px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition">
+                Zavolat / Napsat
+              </button>
+              <button type="button" onclick="selectSingleChip('goal', this, 'Odeslat poptávku')" class="chip-default px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition">
+                Odeslat poptávku
+              </button>
+              <button type="button" onclick="selectSingleChip('goal', this, 'Rezervovat termín')" class="chip-default px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition">
+                Rezervovat termín
+              </button>
+              <button type="button" onclick="selectSingleChip('goal', this, 'Koupit produkt / E-shop')" class="chip-default px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition">
+                Koupit produkt / E-shop
+              </button>
+            </div>
+            <input type="hidden" id="input-goal" value="Zavolat / Napsat" />
+          </div>
         </div>
 
-        <!-- Krok 3: Styl vzhledu -->
+        <!-- Krok 3: Styl vzhledu a sekce webu -->
         <div class="space-y-3">
-          <h2 class="text-sm font-extrabold uppercase tracking-wider text-indigo-600">3. Styl vzhledu</h2>
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-indigo-600">3. Styl vzhledu a jaké sekce web bude mít</h2>
           <div id="chips-style" class="flex flex-wrap gap-2.5">
             <button type="button" onclick="selectSingleChip('style', this, 'Moderní a čistý')" class="chip-selected px-4 py-2.5 rounded-xl border text-sm font-semibold transition">
               Moderní a čistý
@@ -227,6 +257,20 @@
             </button>
           </div>
           <input type="hidden" id="input-style" value="Moderní a čistý" />
+
+          <div class="pt-2">
+            <label class="block text-xs font-bold text-slate-700 mb-2">Sekce na webu (předvyplněný základ, stačí doklikat)</label>
+            <div id="chips-sections" class="flex flex-wrap gap-2">
+              <button type="button" onclick="toggleSimpleChip(this)" data-value="Úvod + CTA" class="chip-selected px-3.5 py-2 rounded-xl border text-xs font-semibold transition">Úvod + tlačítko</button>
+              <button type="button" onclick="toggleSimpleChip(this)" data-value="Služby / Produkty" class="chip-selected px-3.5 py-2 rounded-xl border text-xs font-semibold transition">Služby / Produkty</button>
+              <button type="button" onclick="toggleSimpleChip(this)" data-value="O nás" class="chip-selected px-3.5 py-2 rounded-xl border text-xs font-semibold transition">O nás</button>
+              <button type="button" onclick="toggleSimpleChip(this)" data-value="Reference / Galerie" class="chip-default px-3.5 py-2 rounded-xl border text-xs font-semibold transition">Reference / Galerie</button>
+              <button type="button" onclick="toggleSimpleChip(this)" data-value="Ceník" class="chip-default px-3.5 py-2 rounded-xl border text-xs font-semibold transition">Ceník</button>
+              <button type="button" onclick="toggleSimpleChip(this)" data-value="Kontakt + formulář" class="chip-selected px-3.5 py-2 rounded-xl border text-xs font-semibold transition">Kontakt + formulář</button>
+              <button type="button" onclick="toggleSimpleChip(this)" data-value="Mapa" class="chip-default px-3.5 py-2 rounded-xl border text-xs font-semibold transition">Mapa</button>
+              <button type="button" onclick="toggleSimpleChip(this)" data-value="Časté dotazy (FAQ)" class="chip-default px-3.5 py-2 rounded-xl border text-xs font-semibold transition">Časté dotazy (FAQ)</button>
+            </div>
+          </div>
         </div>
 
         <!-- Krok 4: Podklady od klienta (více voleb) -->
@@ -257,19 +301,24 @@
           <h2 class="text-sm font-extrabold uppercase tracking-wider text-indigo-600">5. Termín předání webu a poznámka</h2>
           <div>
             <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-              <label class="block text-sm font-bold text-slate-800">Termín předání webu * <span class="text-xs font-normal text-slate-500">(propíše se do Kalendáře)</span></label>
+              <label class="block text-sm font-bold text-slate-800">Požadovaný termín předání webu *</label>
               <div class="flex items-center gap-1.5">
-                <button type="button" onclick="setDeadlineDays(5)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 text-xs font-bold transition">+5 dní</button>
-                <button type="button" onclick="setDeadlineDays(7)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 text-xs font-bold transition">+7 dní</button>
-                <button type="button" onclick="setDeadlineDays(14)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 text-xs font-bold transition">+14 dní</button>
+                <button type="button" onclick="setDeadlineDays(5)" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">+5 dní</button>
+                <button type="button" onclick="setDeadlineDays(7)" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">+7 dní</button>
+                <button type="button" onclick="setDeadlineDays(14)" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">+14 dní</button>
               </div>
             </div>
-            <input type="date" id="input-deadline" required class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input type="date" id="input-deadline" required class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
 
           <div>
-            <label class="block text-sm font-bold text-slate-800 mb-1.5">Stručná poznámka z hovoru (nepovinné)</label>
-            <textarea id="input-notes" rows="2" placeholder="např. Klient chce na úvodní stránku hlavně reference a rychlý telefonický kontakt." class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            <label class="block text-sm font-bold text-slate-800 mb-1.5">Hlavní služby / obor klienta (nepovinné)</label>
+            <input type="text" id="input-services" placeholder="např. Kuchyně na míru, vestavěné skříně, montáž dveří" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-bold text-slate-800 mb-1.5">Stručná poznámka / speciální přání z hovoru (nepovinné)</label>
+            <textarea id="input-notes" rows="2" placeholder="např. Klient chce na úvodní stránku hlavně reference, světlé barvy a rychlý telefonický kontakt." class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
           </div>
         </div>
 
@@ -491,6 +540,28 @@
   <div id="order-modal" onclick="if (event.target === this) closeOrderModal()" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white w-full max-w-xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto">
       <div id="order-modal-body">
+        <!-- Generováno přes JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODÁLNÍ OKNO: PROFIL ČLENA TÝMU (CO PRÁVĚ ŘEŠÍ A V JAKÉM STÁDIU)        -->
+  <!-- ======================================================================= -->
+  <div id="member-modal" onclick="if (event.target === this) closeMemberModal()" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div id="member-modal-body">
+        <!-- Generováno přes JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODÁLNÍ OKNO: PŘEDÁNÍ K PREZENTACI (ODKAZ NA WEB + POPIS PRO OBCHODNÍKA)-->
+  <!-- ======================================================================= -->
+  <div id="handoff-modal" onclick="if (event.target === this) closeHandoffModal()" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div id="handoff-modal-body">
         <!-- Generováno přes JS -->
       </div>
     </div>
@@ -784,7 +855,7 @@
           ? `<p class="text-sm text-slate-400 italic">${isBuilder ? 'Připraven převzít nový web' : 'Volá novým klientům'}</p>`
           : `<div class="space-y-1.5">
               ${activeOrders.map(o => `
-                <button onclick="openOrderModal('${o.id}')" class="w-full text-left flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 hover:bg-indigo-50/70 border border-slate-200/80 transition group">
+                <button onclick="event.stopPropagation(); openOrderModal('${o.id}')" class="w-full text-left flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 hover:bg-indigo-50/70 border border-slate-200/80 transition group">
                   <span class="text-xs font-bold text-slate-800 group-hover:text-indigo-700 truncate">${escapeHtml(o.client)}</span>
                   <span class="text-[11px] font-semibold text-slate-500 shrink-0">do ${formatCzDateShort(o.deadlineDate)}</span>
                 </button>
@@ -792,20 +863,23 @@
             </div>`;
 
         return `
-          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between gap-4">
+          <div onclick="openMemberModal('${member.id}')" class="bg-white border border-slate-200 hover:border-indigo-400 hover:shadow-md rounded-2xl p-5 shadow-xs flex flex-col justify-between gap-4 cursor-pointer transition group">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="text-xs font-bold uppercase tracking-wider text-slate-400">
                   ${isBuilder ? 'Tvůrce webů' : 'Obchodník'}
                 </div>
-                <h3 class="text-xl font-extrabold text-slate-900 mt-0.5">${escapeHtml(member.name)}</h3>
+                <h3 class="text-xl font-extrabold text-slate-900 group-hover:text-indigo-700 transition mt-0.5">${escapeHtml(member.name)}</h3>
                 ${member.specialty ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHtml(member.specialty)}</p>` : ''}
               </div>
               ${statusBadge}
             </div>
             ${capacityHtml}
             <div class="pt-3 border-t border-slate-100">
-              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Právě řeší:</div>
+              <div class="flex items-center justify-between mb-2">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Právě řeší:</div>
+                <span class="text-[11px] font-bold text-indigo-600 group-hover:underline">Otevřít profil →</span>
+              </div>
               ${currentWorkHtml}
             </div>
           </div>
@@ -858,7 +932,7 @@
         if (order.status === 'building') {
           stepBadge = `<span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">1. Tvoří se web (${escapeHtml(builder.name)})</span>`;
           actionBtn = `
-            <button onclick="event.stopPropagation(); advanceOrderStatus('${order.id}', 'presentation')" class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-xs transition">
+            <button onclick="event.stopPropagation(); openHandoffModal('${order.id}')" class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-xs transition">
               <span>Předat k prezentaci</span>
               <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </button>
@@ -1057,6 +1131,22 @@
           b.className = 'chip-default px-4 py-2.5 rounded-xl border text-sm font-semibold transition';
         });
         btn.className = 'chip-selected px-4 py-2.5 rounded-xl border text-sm font-semibold transition';
+      } else if (group === 'goal') {
+        document.getElementById('input-goal').value = value;
+        document.querySelectorAll('#chips-goal button').forEach(b => {
+          b.className = 'chip-default px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition';
+        });
+        btn.className = 'chip-selected px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition';
+      }
+    }
+
+    function toggleSimpleChip(btn) {
+      if (btn.classList.contains('chip-selected')) {
+        btn.classList.remove('chip-selected');
+        btn.classList.add('chip-default');
+      } else {
+        btn.classList.remove('chip-default');
+        btn.classList.add('chip-selected');
       }
     }
 
@@ -1104,12 +1194,18 @@
 
       const webType = document.getElementById('input-web-type').value;
       const style = document.getElementById('input-style').value;
+      const goal = document.getElementById('input-goal').value;
+      const oldWeb = document.getElementById('input-old-web').value.trim();
+      const inspiration = document.getElementById('input-inspiration').value.trim();
+      const services = document.getElementById('input-services').value.trim();
       const deadlineDate = document.getElementById('input-deadline').value;
       const notes = document.getElementById('input-notes').value.trim();
       const builderId = document.getElementById('input-assigned-builder').value || findBestAvailableBuilder().id;
       const salesId = getSalesMember().id;
 
       const extras = Array.from(document.querySelectorAll('#chips-extras button.chip-selected'))
+        .map(btn => btn.getAttribute('data-value'));
+      const sections = Array.from(document.querySelectorAll('#chips-sections button.chip-selected'))
         .map(btn => btn.getAttribute('data-value'));
 
       const newOrder = {
@@ -1118,6 +1214,11 @@
         contact,
         webType,
         style,
+        goal,
+        oldWeb,
+        inspiration,
+        services,
+        sections,
         extras,
         createdDate: getRelativeDateStr(0),
         deadlineDate,
@@ -1534,10 +1635,25 @@
         ? order.extras.map(ex => `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-100 text-xs font-bold"><i data-lucide="check" class="w-3.5 h-3.5"></i>${escapeHtml(ex)}</span>`).join('')
         : `<span class="text-xs text-slate-400">Bez upřesnění podkladů</span>`;
 
+      const sectionsHtml = (order.sections && order.sections.length > 0)
+        ? order.sections.map(sec => `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 text-xs font-semibold">${escapeHtml(sec)}</span>`).join('')
+        : `<span class="text-xs text-slate-400">Dle uvážení tvůrce</span>`;
+
+      const extraDetailsHtml = (order.oldWeb || order.inspiration || order.services || order.goal)
+        ? `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50/70 p-3.5 rounded-xl border border-slate-200/70">
+            ${order.goal ? `<div><span class="font-bold text-slate-500">Hlavní cíl:</span> <span class="font-bold text-slate-900">${escapeHtml(order.goal)}</span></div>` : ''}
+            ${order.services ? `<div><span class="font-bold text-slate-500">Služby / obor:</span> <span class="font-semibold text-slate-800">${escapeHtml(order.services)}</span></div>` : ''}
+            ${order.oldWeb ? `<div><span class="font-bold text-slate-500">Starý web:</span> <span class="font-semibold text-indigo-700">${escapeHtml(order.oldWeb)}</span></div>` : ''}
+            ${order.inspiration ? `<div><span class="font-bold text-slate-500">Inspirace:</span> <span class="font-semibold text-indigo-700">${escapeHtml(order.inspiration)}</span></div>` : ''}
+          </div>
+        `
+        : '';
+
       let footerAction = '';
       if (order.status === 'building') {
         footerAction = `
-          <button onclick="advanceOrderStatus('${order.id}', 'presentation'); closeOrderModal();" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold px-5 py-2.5 rounded-xl transition">
+          <button onclick="openHandoffModal('${order.id}')" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold px-5 py-2.5 rounded-xl transition">
             <span>Předat k prezentaci</span>
             <i data-lucide="arrow-right" class="w-4 h-4"></i>
           </button>
@@ -1591,6 +1707,16 @@
             </div>
           </div>
 
+          <!-- Sekce webu -->
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Sekce na webu</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${sectionsHtml}
+            </div>
+          </div>
+
+          ${extraDetailsHtml}
+
           <!-- Poznámka z hovoru -->
           <div>
             <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Poznámka z hovoru</div>
@@ -1598,6 +1724,26 @@
               ${order.notes ? escapeHtml(order.notes) : 'Bez dalších poznámek.'}
             </div>
           </div>
+
+          ${(order.previewUrl || order.handoffSummary) ? `
+          <div class="p-4 rounded-xl bg-purple-50/80 border border-purple-200 space-y-2">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-purple-800 flex items-center gap-1.5">
+              <i data-lucide="presentation" class="w-3.5 h-3.5"></i>
+              Podklady pro prezentaci klientovi
+            </div>
+            ${order.previewUrl ? `
+              <div class="text-xs">
+                <span class="font-bold text-slate-600">Odkaz na web:</span>
+                <a href="${escapeHtml(order.previewUrl)}" target="_blank" rel="noopener noreferrer" class="font-bold text-indigo-700 hover:underline break-all ml-1">${escapeHtml(order.previewUrl)}</a>
+              </div>
+            ` : ''}
+            ${order.handoffSummary ? `
+              <div class="text-xs text-slate-800 leading-relaxed">
+                <span class="font-bold text-slate-600">Co říct klientovi:</span> ${escapeHtml(order.handoffSummary)}
+              </div>
+            ` : ''}
+          </div>
+          ` : ''}
 
           <!-- Přiřazený tvůrce webu (možnost změnit) -->
           <div class="flex items-center justify-between gap-4 pt-2 border-t border-slate-100">
@@ -1633,6 +1779,193 @@
 
     function closeOrderModal() {
       document.getElementById('order-modal').classList.add('hidden');
+    }
+
+    // -------------------------------------------------------------------------
+    // PROFIL ČLENA TÝMU (KRYŠTOF, MATĚJ, LUKÁŠ...)
+    // -------------------------------------------------------------------------
+    function openMemberModal(memberId) {
+      const member = state.members.find(m => m.id === memberId);
+      if (!member) return;
+
+      const isBuilder = member.role === 'builder';
+      const activeOrders = getMemberActiveOrders(member);
+      const allMemberOrders = state.orders.filter(o => isBuilder ? o.builderId === member.id : o.salesId === member.id);
+
+      const orderRowsHtml = allMemberOrders.length === 0
+        ? `<div class="p-6 text-center rounded-xl bg-slate-50 border border-dashed border-slate-300 text-sm text-slate-500">Tento člen teď nemá přiřazené žádné zakázky.</div>`
+        : allMemberOrders.map(order => {
+            let statusBadge = '';
+            let actionBtn = '';
+            if (order.status === 'building') {
+              statusBadge = `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">1. Tvoří se web</span>`;
+              actionBtn = `<button onclick="openHandoffModal('${order.id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Předat k prezentaci →</button>`;
+            } else if (order.status === 'presentation') {
+              statusBadge = `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200">2. K prezentaci</span>`;
+              actionBtn = `
+                <button onclick="advanceOrderStatus('${order.id}', 'building'); openMemberModal('${member.id}');" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-600 transition">Vrátit</button>
+                <button onclick="advanceOrderStatus('${order.id}', 'done'); openMemberModal('${member.id}');" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Hotovo ✓</button>
+              `;
+            } else {
+              statusBadge = `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">3. Hotovo</span>`;
+            }
+
+            const previewLinkHtml = order.previewUrl
+              ? `<div class="mt-1.5 text-xs"><a href="${escapeHtml(order.previewUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="font-bold text-indigo-600 hover:underline break-all">Odkaz na web: ${escapeHtml(order.previewUrl)}</a></div>`
+              : '';
+            const summaryHtml = order.handoffSummary
+              ? `<div class="mt-1 text-xs text-slate-600 bg-purple-50/60 border border-purple-100 rounded-lg px-2.5 py-1.5"><strong>Co říct klientovi:</strong> ${escapeHtml(order.handoffSummary)}</div>`
+              : '';
+
+            return `
+              <div onclick="openOrderModal('${order.id}')" class="p-4 rounded-xl border border-slate-200 hover:border-indigo-300 bg-white transition cursor-pointer space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    ${statusBadge}
+                    <span class="text-xs font-bold text-slate-500">Termín: ${formatCzDate(order.deadlineDate)}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
+                    ${actionBtn}
+                  </div>
+                </div>
+                <div>
+                  <div class="text-base font-extrabold text-slate-900">${escapeHtml(order.client)}</div>
+                  <div class="text-xs text-slate-500">${escapeHtml(order.webType)} • ${escapeHtml(order.style)} • ${escapeHtml(order.contact)}</div>
+                </div>
+                ${previewLinkHtml}
+                ${summaryHtml}
+              </div>
+            `;
+          }).join('');
+
+      document.getElementById('member-modal-body').innerHTML = `
+        <div class="p-6 border-b border-slate-100 flex items-start justify-between gap-4">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-indigo-600">
+              ${isBuilder ? 'Tvůrce webů' : 'Obchodník'}
+            </div>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-0.5">${escapeHtml(member.name)}</h2>
+            <p class="text-xs text-slate-500 mt-1">
+              ${escapeHtml(member.specialty || '')} ${member.contact ? `• ${escapeHtml(member.contact)}` : ''}
+            </p>
+          </div>
+          <button onclick="closeMemberModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div class="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+          <div class="flex items-center justify-between text-xs bg-slate-50 px-4 py-3 rounded-xl border border-slate-200/80">
+            <span class="font-bold text-slate-600">Aktuální stav:</span>
+            <span class="font-extrabold text-slate-900">
+              ${activeOrders.length} ${isBuilder ? 'rozdělaných webů' : 'webů k prezentaci'}
+              ${isBuilder && member.capacity > 0 ? `(kapacita ${activeOrders.length} / ${member.capacity})` : '(neomezená kapacita)'}
+            </span>
+          </div>
+
+          <div class="space-y-3">
+            ${orderRowsHtml}
+          </div>
+        </div>
+
+        <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end">
+          <button onclick="closeMemberModal()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition">
+            Zavřít profil
+          </button>
+        </div>
+      `;
+
+      document.getElementById('member-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeMemberModal() {
+      document.getElementById('member-modal').classList.add('hidden');
+    }
+
+    // -------------------------------------------------------------------------
+    // KRÁTKÝ DOTAZNÍK: PŘEDÁNÍ K PREZENTACI OBCHODNÍKOVI
+    // -------------------------------------------------------------------------
+    function openHandoffModal(orderId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+
+      const sales = state.members.find(m => m.id === order.salesId) || { name: 'obchodníkovi' };
+      const defaultSummary = order.handoffSummary || `Nový ${order.webType.toLowerCase()} ve stylu „${order.style}“ je hotový a připravený k prezentaci klientovi. Hlavní cíl: ${order.goal || 'získat poptávky'}.`;
+
+      document.getElementById('handoff-modal-body').innerHTML = `
+        <form onsubmit="submitHandoff(event, '${order.id}')" class="p-6 space-y-5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-indigo-600">Předání obchodníkovi (${escapeHtml(sales.name)})</div>
+              <h2 class="text-xl font-extrabold text-slate-900 mt-0.5">${escapeHtml(order.client)}</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Krátce vyplň odkaz na hotový web a pár vět pro prezentaci klientovi.</p>
+            </div>
+            <button type="button" onclick="closeHandoffModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-800 mb-1.5">Odkaz na nově vytvořený web *</label>
+              <input
+                type="url"
+                id="handoff-url"
+                required
+                value="${escapeHtml(order.previewUrl || '')}"
+                placeholder="https://novy-web.cz"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-800 mb-1.5">Stručný popis pro obchodníka (co vyzdvihnout při hovoru)</label>
+              <textarea
+                id="handoff-summary"
+                rows="3"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >${escapeHtml(defaultSummary)}</textarea>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onclick="closeHandoffModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+              Zrušit
+            </button>
+            <button type="submit" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold px-5 py-2.5 rounded-xl shadow-xs transition">
+              <span>Předat k prezentaci</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </form>
+      `;
+
+      document.getElementById('handoff-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeHandoffModal() {
+      document.getElementById('handoff-modal').classList.add('hidden');
+    }
+
+    function submitHandoff(event, orderId) {
+      event.preventDefault();
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+
+      order.previewUrl = document.getElementById('handoff-url').value.trim();
+      order.handoffSummary = document.getElementById('handoff-summary').value.trim();
+      order.status = 'presentation';
+
+      saveState();
+      closeHandoffModal();
+      closeOrderModal();
+      closeMemberModal();
+      renderAll();
+
+      const sales = state.members.find(m => m.id === order.salesId) || { name: 'obchodníkovi' };
+      showToast('Předáno k prezentaci', `Web ${order.client} i s odkazem a popisem má nyní ${sales.name}.`);
     }
 
     function changeOrderBuilder(orderId, newBuilderId) {
@@ -1721,7 +2054,11 @@
 
     // Zavření modálu klávesou Escape
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeOrderModal();
+      if (e.key === 'Escape') {
+        closeOrderModal();
+        closeMemberModal();
+        closeHandoffModal();
+      }
     });
   </script>
 </body>
