@@ -761,27 +761,44 @@
 
     function subscribeToSupabaseRealtime() {
       if (!supabaseClient) return;
-      try {
-        supabaseClient
-          .channel('webos_state_changes')
-          .on(
-            'postgres_changes',
-            { event: '*', schema: 'public', table: 'webos_state', filter: `id=eq.${SUPABASE_ROW_ID}` },
-            (payload) => {
-              if (payload.new && payload.new.payload) {
-                state = payload.new.payload;
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-                renderAll();
-              }
+      supabaseClient
+        .channel('webos_state_changes')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'webos_state', filter: `id=eq.${SUPABASE_ROW_ID}` },
+          (payload) => {
+            if (payload.new && payload.new.payload) {
+              state = payload.new.payload;
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+              renderAll();
             }
-          )
-          .subscribe((status, err) => {
-            if (err) {
-              console.warn('Supabase Realtime unavailable in this environment, using standard HTTPS sync.');
-            }
-          });
-      } catch (err) {
-        console.warn('WebSocket blocked in this environment (e.g. Canvas preview). Data still syncs via HTTPS.', err);
+          }
+        )
+        .subscribe();
+    }
+
+    // -------------------------------------------------------------------------
+    // PŘEPÍNÁNÍ 4 ZÁLOŽEK A AKTUALIZACE POČÍTADEL
+    // -------------------------------------------------------------------------
+    function updateNavBadges() {
+      const activeOrdersCount = state.orders.filter(o => o.status !== 'done').length;
+      const totalEventsCount = state.orders.length * 2;
+
+      const overviewBadge = document.getElementById('nav-badge-overview');
+      const calendarBadge = document.getElementById('nav-badge-calendar');
+
+      if (overviewBadge) {
+        overviewBadge.textContent = activeOrdersCount;
+        overviewBadge.className = activeTab === 'overview'
+          ? 'text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-white/20 text-white'
+          : 'text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700';
+      }
+
+      if (calendarBadge) {
+        calendarBadge.textContent = totalEventsCount;
+        calendarBadge.className = activeTab === 'calendar'
+          ? 'text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-white/20 text-white'
+          : 'text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700';
       }
     }
 
