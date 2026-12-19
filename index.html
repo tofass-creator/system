@@ -81,6 +81,11 @@
           <span id="nav-badge-calendar" class="text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700">0</span>
         </button>
 
+        <button id="tab-coldcall" onclick="switchTab('coldcall')" class="flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition whitespace-nowrap">
+          <i data-lucide="phone-call" class="w-4 h-4 text-emerald-600"></i>
+          <span>Cold call skript</span>
+        </button>
+
         <button id="tab-settings" onclick="switchTab('settings')" class="flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition whitespace-nowrap">
           <i data-lucide="settings" class="w-4 h-4"></i>
           <span>Nastavení</span>
@@ -277,7 +282,47 @@
 
         <!-- Krok 4: Podklady od klienta (více voleb) -->
         <div class="space-y-3">
-          <h2 class="text-sm font-extrabold uppercase tracking-wider text-indigo-600">4. Podklady od klienta</h2>
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-indigo-600">4. Podklady od klienta a rozsah</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pb-2">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Rozsah / počet stránek</label>
+              <select id="input-scope" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="1 stránka (One-page)">1 stránka (One-page)</option>
+                <option value="3–5 stránek (Standard)" selected>3–5 stránek (Standard)</option>
+                <option value="6–10 stránek (Větší web)">6–10 stránek (Větší web)</option>
+                <option value="E-shop / individuální">E-shop / individuální</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Jazyk webu</label>
+              <select id="input-language" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="Čeština" selected>Čeština</option>
+                <option value="CZ + EN">CZ + EN</option>
+                <option value="CZ + DE">CZ + DE</option>
+                <option value="Jiný jazyk">Jiný jazyk</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Priorita zakázky</label>
+              <select id="input-priority" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="Normální" selected>Normální</option>
+                <option value="Spěchá (vysoká)">Spěchá (vysoká)</option>
+                <option value="Klidná (nízká)">Klidná (nízká)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="pb-2">
+            <label class="block text-xs font-bold text-slate-700 mb-2">Barevnost a pocit z webu</label>
+            <div id="chips-colors" class="flex flex-wrap gap-2">
+              <button type="button" onclick="selectSingleChip('colors', this, 'Světlý a čistý')" class="chip-selected px-3.5 py-2 rounded-xl border text-xs font-semibold transition">Světlý a čistý</button>
+              <button type="button" onclick="selectSingleChip('colors', this, 'Tmavý / prémiový')" class="chip-default px-3.5 py-2 rounded-xl border text-xs font-semibold transition">Tmavý / prémiový</button>
+              <button type="button" onclick="selectSingleChip('colors', this, 'Podle loga klienta')" class="chip-default px-3.5 py-2 rounded-xl border text-xs font-semibold transition">Podle loga klienta</button>
+              <button type="button" onclick="selectSingleChip('colors', this, 'Nechat na tvůrci')" class="chip-default px-3.5 py-2 rounded-xl border text-xs font-semibold transition">Nechat na tvůrci</button>
+            </div>
+            <input type="hidden" id="input-colors" value="Světlý a čistý" />
+          </div>
+
           <div id="chips-extras" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button type="button" onclick="toggleExtraChip(this)" data-value="Texty má" class="chip-default flex items-center gap-2.5 px-4 py-3 rounded-xl border text-sm font-semibold transition text-left">
               <i data-lucide="check-square" class="w-4 h-4 opacity-50"></i>
@@ -338,114 +383,121 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- 3. ZÁLOŽKA: SPOLEČNÝ KALENDÁŘ (READ-ONLY)                             -->
+    <!-- 3.5. ZÁLOŽKA: COLD CALL SKRIPT (NA MÍRU PODLE ŠIMONA DOČKALA)         -->
     <!-- ===================================================================== -->
-    <section id="view-calendar" class="hidden space-y-6">
+    <section id="view-coldcall" class="hidden space-y-6 max-w-4xl mx-auto">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div class="flex flex-wrap items-center gap-2.5">
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Společný kalendář</h1>
-            <span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-slate-200/80 text-slate-700">
-              <i data-lucide="lock" class="w-3 h-3"></i>
-              Pouze ke čtení – propisuje se automaticky ze zakázek
-            </span>
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 mb-2">
+            Den 2 = Skript & hovory
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Cold call skript</h1>
+          <p class="text-sm text-slate-500 mt-1">Přečti si skript, poslechni si aspoň 3 reálné hovory a úvodní větu se nauč nazpaměť. Pak 15 minut roleplay s AI trenérem. Zítra voláš.</p>
+        </div>
+      </div>
+
+      <!-- Úvodní věta a potvrzení -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-sm space-y-3">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Úvodní věta (nauč se nazpaměť)</div>
+          <p class="text-base sm:text-lg font-bold leading-relaxed">
+            „Dobrý den, tady [Tvé jméno]. Nechci vás zdržovat, volám krátce – všiml jsem si vašeho webu / firmy [Název firmy] a připravili jsme pro vás jednoduchý návrh, jak získávat víc poptávek. Mám jen 20 vteřin?“
+          </p>
+          <p class="text-xs text-slate-300">Cíl je pořád jediný: <strong class="text-white">konkrétní termín krátké schůzky / ukázky.</strong></p>
+        </div>
+
+        <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-6 space-y-3">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-700">Zlaté pravidlo před schůzkou</div>
+          <p class="text-sm font-bold text-indigo-950 leading-relaxed">
+            Ráno v den schůzky vždy pošli krátké potvrzení (SMS / e-mail). Schůzky pak neodpadají.
+          </p>
+          <div class="bg-white border border-indigo-100 rounded-xl p-3 text-xs text-slate-700">
+            <strong>Šablona:</strong> „Dobrý den, jen připomínám naši dnešní krátkou ukázku webu v [čas]. Těším se, [Tvé jméno].“
           </div>
-          <p class="text-sm text-slate-500 mt-1">Kliknutím na jakoukoliv událost v kalendáři otevřete detail zakázky.</p>
         </div>
+      </div>
 
-        <!-- Přepínání měsíců + Dnes -->
-        <div class="flex items-center gap-2 self-start">
-          <button onclick="resetCalendarToToday()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-xs transition">
-            Dnes
-          </button>
-          <div class="flex items-center gap-1 bg-white border border-slate-200 p-1 rounded-xl shadow-xs">
-            <button onclick="changeCalendarMonth(-1)" class="p-2 rounded-lg hover:bg-slate-100 text-slate-700 transition" title="Předchozí měsíc">
-              <i data-lucide="chevron-left" class="w-4 h-4"></i>
-            </button>
-            <span id="calendar-month-label" class="px-3 text-sm font-extrabold text-slate-900 min-w-[140px] text-center capitalize">
-              Prosinec 2026
-            </span>
-            <button onclick="changeCalendarMonth(1)" class="p-2 rounded-lg hover:bg-slate-100 text-slate-700 transition" title="Další měsíc">
-              <i data-lucide="chevron-right" class="w-4 h-4"></i>
-            </button>
+      <!-- Námitky -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
+        <h2 class="text-lg font-extrabold text-slate-900">Když to do telefonu nejde hned</h2>
+        <p class="text-xs text-slate-500">Tohle uslyšíš skoro v každém hovoru. Cíl je pořád jediný: <strong>konkrétní termín</strong>.</p>
+
+        <div class="space-y-3">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+            <span class="text-sm font-extrabold text-rose-700 min-w-[200px]">„Jsem na stavbě.“</span>
+            <span class="text-sm text-slate-800">→ „V pohodě, zavolám ve čtvrtek v 10, hodí se?“</span>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+            <span class="text-sm font-extrabold text-rose-700 min-w-[200px]">„Ozvěte se v lednu.“</span>
+            <span class="text-sm text-slate-800">→ „Jasně. Abyste v lednu už měl hotovo, podívejme se na to ještě v prosinci.“</span>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+            <span class="text-sm font-extrabold text-rose-700 min-w-[200px]">„Pošlete mi to do mailu.“</span>
+            <span class="text-sm text-slate-800">→ Když odpovíš „jasně, pošlu“, zakázku jsi ztratil. Polož otázku a do mailu pošli <strong>pozvánku na schůzku</strong>, ne nabídku.</span>
           </div>
         </div>
       </div>
 
-      <!-- Legenda -->
-      <div class="flex flex-wrap items-center gap-5 text-xs font-semibold text-slate-600 bg-white px-4 py-3 rounded-xl border border-slate-200">
-        <span class="flex items-center gap-2">
-          <span class="w-3 h-3 rounded-full bg-blue-500"></span>
-          Start: Zadání zakázky
-        </span>
-        <span class="flex items-center gap-2">
-          <span class="w-3 h-3 rounded-full bg-amber-500"></span>
-          Termín: Tvoří se web
-        </span>
-        <span class="flex items-center gap-2">
-          <span class="w-3 h-3 rounded-full bg-purple-600"></span>
-          Termín: Předáno k prezentaci
-        </span>
-        <span class="flex items-center gap-2">
-          <span class="w-3 h-3 rounded-full bg-emerald-600"></span>
-          Hotovo: Dokončený web
-        </span>
-      </div>
-
-      <!-- Měsíční mřížka kalendáře (pouze ke čtení) -->
-      <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-        <div class="grid grid-cols-7 bg-slate-50 border-b border-slate-200 text-center text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-slate-500">
-          <div class="py-2.5">Po</div>
-          <div class="py-2.5">Út</div>
-          <div class="py-2.5">St</div>
-          <div class="py-2.5">Čt</div>
-          <div class="py-2.5">Pá</div>
-          <div class="py-2.5">So</div>
-          <div class="py-2.5">Ne</div>
-        </div>
-        <div id="calendar-grid" class="grid grid-cols-7 divide-x divide-y divide-slate-200">
-          <!-- Generováno přes JS -->
+      <!-- Realita -->
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 flex items-start gap-3">
+        <i data-lucide="zap" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+        <div>
+          <h3 class="text-sm font-extrabold text-amber-950">Realita</h3>
+          <p class="text-xs sm:text-sm text-amber-900 mt-0.5">I já mám dny, kdy z hodiny volání místo 5 schůzek domluvím 3,5. To je normální. Rozhoduje, kolik hovorů uděláš, ne jestli každý vyjde.</p>
         </div>
       </div>
 
-      <!-- Přehled nejbližších termínů předání -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-3">
-        <h2 class="text-base font-extrabold text-slate-900">Nejbližší termíny předání webů</h2>
-        <div id="calendar-upcoming-list" class="divide-y divide-slate-100">
-          <!-- Generováno přes JS -->
-        </div>
-      </div>
-
-      <!-- Správa dat, ukázek a záloh (JSON) -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <!-- Moje cold cally + tabulka -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-extrabold text-slate-900">Správa dat a zálohy</h2>
-            <p class="text-xs text-slate-500 mt-1">Vše se automaticky ukládá v prohlížeči. Můžete vymazat ukázky a začít načisto, nebo sdílet stav s kolegy přes soubor JSON.</p>
+            <h2 class="text-lg font-extrabold text-slate-900">🎧 Moje cold cally</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Reálné hovory, ne hrané scénky: domluvené schůzky, odmítnutí, přepojování přes kolegy i „ozvěte se v lednu“.</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-            <button onclick="loadSampleData()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
-              Načíst ukázková data
-            </button>
-            <button onclick="clearAllOrders()" class="px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-100 transition">
-              Vymazat ukázková data (začít načisto)
-            </button>
-          </div>
+          <span class="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">
+            🎧 Všechny hovory na Google Drive
+          </span>
         </div>
 
-        <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-          <span class="text-xs font-semibold text-slate-500">Přenos dat mezi počítači v týmu:</span>
-          <div class="flex items-center gap-2.5">
-            <button onclick="exportBackupJson()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 transition">
-              <i data-lucide="download" class="w-3.5 h-3.5"></i>
-              Exportovat zálohu (JSON)
-            </button>
-            <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-xs font-bold text-indigo-700 cursor-pointer transition">
-              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-              Importovat zálohu (JSON)
-              <input type="file" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden" />
-            </label>
-          </div>
+        <p class="text-xs text-slate-600">
+          U každého hovoru si všimni tří věcí: <strong>jak hovor začínám</strong>, <strong>co odpovídám na první námitku</strong> a <strong>jak se dostávám ke konkrétnímu termínu</strong>. Pak si stejnou situaci zkus s AI trenérem.
+        </p>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-2.5">Hovor</th>
+                <th class="px-4 py-2.5">Situace</th>
+                <th class="px-4 py-2.5">Čeho si všimnout</th>
+                <th class="px-4 py-2.5">Výsledek</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr>
+                <td class="px-4 py-2.5 font-bold">#1</td>
+                <td class="px-4 py-2.5 text-slate-500">✏️ doplnit</td>
+                <td class="px-4 py-2.5 text-slate-500">✏️ doplnit</td>
+                <td class="px-4 py-2.5 text-slate-500">✏️ schůzka / odmítnutí</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-2.5 font-bold">#2</td>
+                <td class="px-4 py-2.5 text-slate-500">✏️ doplnit</td>
+                <td class="px-4 py-2.5 text-slate-500">✏️ doplnit</td>
+                <td class="px-4 py-2.5 text-slate-500">✏️ schůzka / odmítnutí</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-2.5 font-bold">#3</td>
+                <td class="px-4 py-2.5 text-slate-500">✏️ doplnit</td>
+                <td class="px-4 py-2.5 text-slate-500">✏️ doplnit</td>
+                <td class="px-4 py-2.5 text-slate-500">✏️ schůzka / odmítnutí</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pt-2 text-xs font-bold text-indigo-700">
+          👉 Hotovo? Pokračuj na Krok 3: Plán výzvy po dnech.
         </div>
       </div>
     </section>
@@ -866,7 +918,7 @@
     // -------------------------------------------------------------------------
     function switchTab(tab) {
       activeTab = tab;
-      ['overview', 'new', 'calendar', 'settings'].forEach(t => {
+      ['overview', 'new', 'calendar', 'coldcall', 'settings'].forEach(t => {
         const view = document.getElementById(`view-${t}`);
         const btn = document.getElementById(`tab-${t}`);
         if (view) view.classList.toggle('hidden', t !== tab);
@@ -1207,6 +1259,12 @@
           b.className = 'chip-default px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition';
         });
         btn.className = 'chip-selected px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition';
+      } else if (group === 'colors') {
+        document.getElementById('input-colors').value = value;
+        document.querySelectorAll('#chips-colors button').forEach(b => {
+          b.className = 'chip-default px-3.5 py-2 rounded-xl border text-xs font-semibold transition';
+        });
+        btn.className = 'chip-selected px-3.5 py-2 rounded-xl border text-xs font-semibold transition';
       }
     }
 
@@ -1265,6 +1323,10 @@
       const webType = document.getElementById('input-web-type').value;
       const style = document.getElementById('input-style').value;
       const goal = document.getElementById('input-goal').value;
+      const scope = document.getElementById('input-scope')?.value || '3–5 stránek (Standard)';
+      const language = document.getElementById('input-language')?.value || 'Čeština';
+      const priority = document.getElementById('input-priority')?.value || 'Normální';
+      const colors = document.getElementById('input-colors')?.value || 'Světlý a čistý';
       const oldWeb = document.getElementById('input-old-web').value.trim();
       const inspiration = document.getElementById('input-inspiration').value.trim();
       const services = document.getElementById('input-services').value.trim();
@@ -1285,6 +1347,10 @@
         webType,
         style,
         goal,
+        scope,
+        language,
+        priority,
+        colors,
         oldWeb,
         inspiration,
         services,
@@ -1680,14 +1746,14 @@
         ? order.extras.map(ex => `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-100 text-xs font-bold"><i data-lucide="check" class="w-3.5 h-3.5"></i>${escapeHtml(ex)}</span>`).join('')
         : `<span class="text-xs text-slate-400">Bez upřesnění podkladů</span>`;
 
-      const sectionsHtml = (order.sections && order.sections.length > 0)
-        ? order.sections.map(sec => `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 text-xs font-semibold">${escapeHtml(sec)}</span>`).join('')
-        : `<span class="text-xs text-slate-400">Dle uvážení tvůrce</span>`;
-
-      const extraDetailsHtml = (order.oldWeb || order.inspiration || order.services || order.goal)
+      const extraDetailsHtml = (order.oldWeb || order.inspiration || order.services || order.goal || order.scope || order.language || order.priority || order.colors)
         ? `
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50/70 p-3.5 rounded-xl border border-slate-200/70">
             ${order.goal ? `<div><span class="font-bold text-slate-500">Hlavní cíl:</span> <span class="font-bold text-slate-900">${escapeHtml(order.goal)}</span></div>` : ''}
+            ${order.scope ? `<div><span class="font-bold text-slate-500">Rozsah:</span> <span class="font-bold text-slate-900">${escapeHtml(order.scope)}</span></div>` : ''}
+            ${order.language ? `<div><span class="font-bold text-slate-500">Jazyk:</span> <span class="font-bold text-slate-900">${escapeHtml(order.language)}</span></div>` : ''}
+            ${order.priority ? `<div><span class="font-bold text-slate-500">Priorita:</span> <span class="font-bold text-slate-900">${escapeHtml(order.priority)}</span></div>` : ''}
+            ${order.colors ? `<div><span class="font-bold text-slate-500">Barevnost:</span> <span class="font-semibold text-slate-800">${escapeHtml(order.colors)}</span></div>` : ''}
             ${order.services ? `<div><span class="font-bold text-slate-500">Služby / obor:</span> <span class="font-semibold text-slate-800">${escapeHtml(order.services)}</span></div>` : ''}
             ${order.oldWeb ? `<div><span class="font-bold text-slate-500">Starý web:</span> <span class="font-semibold text-indigo-700">${escapeHtml(order.oldWeb)}</span></div>` : ''}
             ${order.inspiration ? `<div><span class="font-bold text-slate-500">Inspirace:</span> <span class="font-semibold text-indigo-700">${escapeHtml(order.inspiration)}</span></div>` : ''}
