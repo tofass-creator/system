@@ -723,51 +723,112 @@
     }
 
     async function loadFromSupabase() {
-      if (!supabaseClient) return;
+      if (!isSupabaseConfigured) return;
       try {
-        const { data, error } = await supabaseClient
-          .from('webos_state')
-          .select('payload, updated_at')
-          .eq('id', SUPABASE_ROW_ID)
-          .maybeSingle();
-
-        if (error) {
-          console.error('Supabase load error:', error);
-          const details = [error.code, error.message].filter(Boolean).join(' — ');
-          showToast('Supabase chyba čtení', details || 'Zkontroluj tabulku webos_state, RLS a API klíč.');
+        if (supabaseClient) {
+          const { data, error } = await supabaseClient
+            .from('webos_state')
+            .select('payload')
+            .eq('id', SUPABASE_ROW_ID)
+            .maybeSingle();
+          if (!error && data && data.payload && Array.isArray(data.payload.members) && Array.isArray(data.payload.orders)) {
+            applyRemoteState(data.payload);
+            return;
+          }
+        }
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/webos_state?id=eq.${encodeURIComponent(SUPABASE_ROW_ID)}&select=payload`,
+          { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } }
+        );
+        if (!res.ok) {
+          const txt = await res.text();
+          showToast('Supabase chyba čtení', `HTTP ${res.status}: ${txt.slice(0, 140)}`);
           return;
         }
-
-        if (data && data.payload && Array.isArray(data.payload.members) && Array.isArray(data.payload.orders)) {
-          const remoteJson = JSON.stringify(data.payload);
-          const localJson = JSON.stringify(state);
-          if (remoteJson !== localJson) {
-            state = data.payload;
-            try { localStorage.setItem(STORAGE_KEY, remoteJson); } catch (e) {}
-            renderAll();
-          }
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows[0] && rows[0].payload) {
+          applyRemoteState(rows[0].payload);
         } else {
-          // První spuštění: nahrajeme aktuální (již upravený) stav do databáze
           await syncToSupabase();
         }
       } catch (err) {
-        console.error('Supabase connection error:', err);
+        console.warn('Supabase load fallback:', err);
+      }
+    }
+
+    function applyRemoteState(remotePayload) {
+      if (!remotePayload || !Array.isArray(remotePayload.members) || !Array.isArray(remotePayload.orders)) return;
+      const remoteJson = JSON.stringify(remotePayload);
+      if (remoteJson !== JSON.stringify(state)) {
+        state = remotePayload;
+        try { localStorage.setItem(STORAGE_KEY, remoteJson); } catch (e) {}
+        renderAll();
       }
     }
 
     async function syncToSupabase() {
-      if (!supabaseClient) return;
+      if (!isSupabaseConfigured) return;
       try {
-        const { error } = await supabaseClient
-          .from('webos_state')
-          .upsert({
+        if (supabaseClient) {
+          const { error } = await supabaseClient
+            .from('webos_state')
+            .upsert({ id: SUPABASE_ROW_ID, payload: state, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+          if (!error) return;
+        }
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/webos_state?on_conflict=id`, {
+          method: 'POST',
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            Prefer: 'resolution=merge-duplicates,return=minimal'
+          },
+          body: JSON.stringify([{ id: SUPABASE_ROW_ID, payload: state, updated_at: new Date().toISOString() }])
+        });
+        if (!res.ok) {
+          const txt = await res.text();
+          showToast('Supabase chyba zápisu', `HTTP ${res.status}: ${txt.slice(0, 140)}`);
+        }
+      } catch (err) {
+        console.warn('Supabase sync fallback:', err);
+      }
+    }
+
+    async function syncToSupabase() {
+      if (!isSupabaseConfigured) return;
+      try {
+        if (supabaseClient) {
+          const { error } = await supabaseClient
+            .from('webos_state')
+            .upsert({
+              id: SUPABASE_ROW_ID,
+              payload: state,
+              updated_at: new Date().toISOString()
+            }, { onConflict: 'id' });
+          if (!error) return;
+          console.warn('Supabase client upsert fallback to REST:', error);
+        }
+
+        const endpoint = `${SUPABASE_URL}/rest/v1/webos_state?on_conflict=id`;
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            Prefer: 'resolution=merge-duplicates,return=minimal'
+          },
+          body: JSON.stringify([{
             id: SUPABASE_ROW_ID,
             payload: state,
             updated_at: new Date().toISOString()
-          }, { onConflict: 'id' });
-        if (error) {
-          console.error('Supabase sync error:', error);
-          showToast('Supabase chyba zápisu', error.message || 'Nelze uložit změny na server.');
+          }])
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          console.error('Supabase REST sync error:', res.status, errText);
+          showToast('Supabase chyba zápisu', `HTTP ${res.status}: ${errText || 'Nelze uložit změny.'}`);
         }
       } catch (err) {
         console.error('Supabase upsert error:', err);
