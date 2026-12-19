@@ -589,9 +589,15 @@
       SUPABASE_URL.startsWith('http') &&
       SUPABASE_ANON_KEY.length > 20;
 
-    const supabaseClient = isSupabaseConfigured
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : null;
+    let supabaseClient = null;
+    try {
+      if (isSupabaseConfigured && window.supabase && typeof window.supabase.createClient === 'function') {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (err) {
+      console.warn('Supabase init failed (running locally):', err);
+      supabaseClient = null;
+    }
 
     // Výchozí 3 členové týmu
     const DEFAULT_MEMBERS = [
@@ -761,115 +767,76 @@
 
     function subscribeToSupabaseRealtime() {
       if (!supabaseClient) return;
-      supabaseClient
-        .channel('webos_state_changes')
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'webos_state', filter: `id=eq.${SUPABASE_ROW_ID}` },
-          (payload) => {
-            if (payload.new && payload.new.payload) {
-              state = payload.new.payload;
-              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-              renderAll();
+      try {
+        supabaseClient
+          .channel('webos_state_changes')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'webos_state', filter: `id=eq.${SUPABASE_ROW_ID}` },
+            (payload) => {
+              if (payload.new && payload.new.payload) {
+                state = payload.new.payload;
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+                renderAll();
+              }
             }
-          }
-        )
-        .subscribe();
+          )
+          .subscribe((status, err) => {
+            if (err) {
+              console.warn('Supabase realtime disabled:', err);
+            }
+          });
+      } catch (err) {
+        console.warn('Supabase realtime WebSocket blocked:', err);
+      }
     }
 
     // -------------------------------------------------------------------------
     // PŘEPÍNÁNÍ 4 ZÁLOŽEK A AKTUALIZACE POČÍTADEL
     // -------------------------------------------------------------------------
+    function switchTab(tab) {
+      activeTab = tab;
+      ['overview', 'new', 'calendar', 'settings'].forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`tab-${t}`);
+        if (view) view.classList.toggle('hidden', t !== tab);
+        if (btn) {
+          if (t === tab) {
+            btn.classList.add('tab-active');
+            btn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+          } else {
+            btn.classList.remove('tab-active');
+            btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+          }
+        }
+      });
+
+      if (tab === 'new') prepareNewClientForm();
+      if (tab === 'calendar') renderCalendar();
+      if (tab === 'settings') renderSettings();
+      if (tab === 'overview') renderOverview();
+      updateNavBadges();
+      lucide.createIcons();
+    }
+
     function updateNavBadges() {
       const activeOrdersCount = state.orders.filter(o => o.status !== 'done').length;
-      const totalEventsCount = state.orders.length * 2;
+      const badgeOverview = document.getElementById('nav-badge-overview');
+      const badgeCalendar = document.getElementById('nav-badge-calendar');
+      if (badgeOverview) badgeOverview.textContent = activeOrdersCount;
+      if (badgeCalendar) badgeCalendar.textContent = state.orders.length;
 
-      const overviewBadge = document.getElementById('nav-badge-overview');
-      const calendarBadge = document.getElementById('nav-badge-calendar');
+      const countActive = document.getElementById('count-active');
+      const countBuilding = document.getElementById('count-building');
+      const countPresentation = document.getElementById('count-presentation');
+      const countDone = document.getElementById('count-done');
 
-      if (overviewBadge) {
-        overviewBadge.textContent = activeOrdersCount;
-        overviewBadge.className = activeTab === 'overview'
-          ? 'text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-white/20 text-white'
-          : 'text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700';
-      }
-
-      if (calendarBadge) {
-        calendarBadge.textContent = totalEventsCount;
-        calendarBadge.className = activeTab === 'calendar'
-          ? 'text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-white/20 text-white'
-          : 'text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700';
-      }
+      if (countActive) countActive.textContent = activeOrdersCount;
+      if (countBuilding) countBuilding.textContent = state.orders.filter(o => o.status === 'building').length;
+      if (countPresentation) countPresentation.textContent = state.orders.filter(o => o.status === 'presentation').length;
+      if (countDone) countDone.textContent = state.orders.filter(o => o.status === 'done').length;
     }
 
-    function switchTab(tabName) {
-      activeTab = tabName;
-      ['overview', 'new', 'calendar', 'settings'].forEach(t => {
-        const viewEl = document.getElementById(`view-${t}`);
-        const btnEl = document.getElementById(`tab-${t}`);
-        if (t === tabName) {
-          viewEl.classList.remove('hidden');
-          btnEl.className = 'tab-active flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap';
-        } else {
-          viewEl.classList.add('hidden');
-          btnEl.className = 'flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition whitespace-nowrap';
-        }
-      });
-
-      if (tabName === 'new') {
-        prepareNewClientForm();
-      }
-      renderAll();
-    }
-
-    // -------------------------------------------------------------------------
-    // VÝPOČET VYTÍŽENÍ A VÝBĚR NEJVOLNĚJŠÍHO TVŮRCE WEBŮ
-    // -------------------------------------------------------------------------
-    function getMemberActiveOrders(member) {
-      if (member.role === 'builder') {
-        return state.orders.filter(o => o.builderId === member.id && o.status === 'building');
-      } else {
-        return state.orders.filter(o => o.salesId === member.id && o.status === 'presentation');
-      }
-    }
-
-    function findBestAvailableBuilder() {
-      const builders = state.members.filter(m => m.role === 'builder');
-      if (builders.length === 0) return state.members[0];
-
-      // Upřednostníme ty, kteří nemají zapnutou Pauzu a mají ještě volnou kapacitu
-      const availableWithSpace = builders.filter(b => {
-        if (!b.available) return false;
-        if (!b.capacity || b.capacity <= 0) return true;
-        return getMemberActiveOrders(b).length < b.capacity;
-      });
-      const availableBuilders = builders.filter(b => b.available);
-      const pool = availableWithSpace.length > 0
-        ? availableWithSpace
-        : (availableBuilders.length > 0 ? availableBuilders : builders);
-
-      // Vybereme tvůrce s nejmenším počtem rozdělaných webů
-      let best = pool[0];
-      let minCount = getMemberActiveOrders(best).length;
-
-      pool.forEach(b => {
-        const count = getMemberActiveOrders(b).length;
-        if (count < minCount) {
-          minCount = count;
-          best = b;
-        }
-      });
-
-      return best;
-    }
-
-    function getSalesMember() {
-      return state.members.find(m => m.role === 'sales') || state.members[0];
-    }
-
-    // -------------------------------------------------------------------------
-    // 1. VYKRESLENÍ ZÁLOŽKY "PŘEHLED"
-    // -------------------------------------------------------------------------
     function setOrderFilter(filter) {
       orderFilter = filter;
       ['active', 'building', 'presentation', 'done'].forEach(f => {
@@ -881,235 +848,188 @@
           btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
         }
       });
-      renderOrdersList();
-    }
-
-    function renderOverview() {
-      // 1. 3 karty členů týmu
-      const cardsContainer = document.getElementById('team-overview-cards');
-      cardsContainer.innerHTML = state.members.map(member => {
-        const activeOrders = getMemberActiveOrders(member);
-        const isBuilder = member.role === 'builder';
-
-        let statusBadge = '';
-        if (!member.available) {
-          statusBadge = `<span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">Pauza</span>`;
-        } else if (isBuilder && member.capacity > 0 && activeOrders.length >= member.capacity) {
-          statusBadge = `<span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Plná kapacita</span>`;
-        } else if (activeOrders.length === 0) {
-          statusBadge = `<span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Volný</span>`;
-        } else {
-          const label = isBuilder
-            ? (activeOrders.length === 1 ? '1 rozdělaný web' : `${activeOrders.length} rozdělané weby`)
-            : (activeOrders.length === 1 ? '1 web k prezentaci' : `${activeOrders.length} weby k prezentaci`);
-          statusBadge = `<span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200"><span class="w-2 h-2 rounded-full bg-indigo-600"></span>${label}</span>`;
-        }
-
-        // Ukazatel kapacity pro tvůrce (např. 1 / 12 webů) nebo Neomezeno pro obchodníka
-        let capacityHtml = '';
-        if (isBuilder && member.capacity > 0) {
-          const pct = Math.min(100, Math.round((activeOrders.length / member.capacity) * 100));
-          const freeCount = Math.max(0, member.capacity - activeOrders.length);
-          const barColor = pct >= 90 ? 'bg-rose-500' : (pct >= 65 ? 'bg-amber-500' : 'bg-indigo-600');
-          capacityHtml = `
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-bold text-slate-600">Kapacita: <strong class="text-slate-900">${activeOrders.length} / ${member.capacity}</strong> webů</span>
-                <span class="font-semibold ${freeCount === 0 ? 'text-rose-600' : 'text-emerald-700'}">${freeCount === 0 ? 'Plno' : `Volno: ${freeCount}`}</span>
-              </div>
-              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
-              </div>
-            </div>
-          `;
-        } else {
-          capacityHtml = `
-            <div class="flex items-center justify-between text-xs bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
-              <span class="font-bold text-slate-600">Kapacita zakázek:</span>
-              <span class="font-extrabold text-indigo-700">Neomezeno (∞)</span>
-            </div>
-          `;
-        }
-
-        const currentWorkHtml = activeOrders.length === 0
-          ? `<p class="text-sm text-slate-400 italic">${isBuilder ? 'Připraven převzít nový web' : 'Volá novým klientům'}</p>`
-          : `<div class="space-y-1.5">
-              ${activeOrders.map(o => `
-                <button onclick="event.stopPropagation(); openOrderModal('${o.id}')" class="w-full text-left flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 hover:bg-indigo-50/70 border border-slate-200/80 transition group">
-                  <span class="text-xs font-bold text-slate-800 group-hover:text-indigo-700 truncate">${escapeHtml(o.client)}</span>
-                  <span class="text-[11px] font-semibold text-slate-500 shrink-0">do ${formatCzDateShort(o.deadlineDate)}</span>
-                </button>
-              `).join('')}
-            </div>`;
-
-        return `
-          <div onclick="openMemberModal('${member.id}')" class="bg-white border border-slate-200 hover:border-indigo-400 hover:shadow-md rounded-2xl p-5 shadow-xs flex flex-col justify-between gap-4 cursor-pointer transition group">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  ${isBuilder ? 'Tvůrce webů' : 'Obchodník'}
-                </div>
-                <h3 class="text-xl font-extrabold text-slate-900 group-hover:text-indigo-700 transition mt-0.5">${escapeHtml(member.name)}</h3>
-                ${member.specialty ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHtml(member.specialty)}</p>` : ''}
-              </div>
-              ${statusBadge}
-            </div>
-            ${capacityHtml}
-            <div class="pt-3 border-t border-slate-100">
-              <div class="flex items-center justify-between mb-2">
-                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Právě řeší:</div>
-                <span class="text-[11px] font-bold text-indigo-600 group-hover:underline">Otevřít profil →</span>
-              </div>
-              ${currentWorkHtml}
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      renderOrdersList();
-    }
-
-    function renderOrdersList() {
-      const buildingOrders = state.orders.filter(o => o.status === 'building');
-      const presentationOrders = state.orders.filter(o => o.status === 'presentation');
-      const activeOrders = state.orders.filter(o => o.status !== 'done');
-      const doneOrders = state.orders.filter(o => o.status === 'done');
-
-      document.getElementById('count-active').textContent = activeOrders.length;
-      document.getElementById('count-building').textContent = buildingOrders.length;
-      document.getElementById('count-presentation').textContent = presentationOrders.length;
-      document.getElementById('count-done').textContent = doneOrders.length;
-
-      let listToShow = activeOrders;
-      if (orderFilter === 'building') listToShow = buildingOrders;
-      else if (orderFilter === 'presentation') listToShow = presentationOrders;
-      else if (orderFilter === 'done') listToShow = doneOrders;
-
-      const listContainer = document.getElementById('orders-list');
-
-      if (listToShow.length === 0) {
-        listContainer.innerHTML = `
-          <div class="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center">
-            <p class="text-base font-bold text-slate-700">
-              V této sekci teď nejsou žádné zakázky
-            </p>
-            <p class="text-sm text-slate-500 mt-1">
-              ${orderFilter === 'done' ? 'Jakmile obchodník odprezentuje hotový web, přesune se sem.' : 'Klikněte na „Zadat nového klienta“ nebo přepněte filtr výše.'}
-            </p>
-          </div>
-        `;
-        return;
-      }
-
-      listContainer.innerHTML = listToShow.map(order => {
-        const builder = state.members.find(m => m.id === order.builderId) || { name: 'Tvůrce' };
-        const sales = state.members.find(m => m.id === order.salesId) || { name: 'Obchodník' };
-
-        // Stavový štítek + hlavní akční tlačítko
-        let stepBadge = '';
-        let actionBtn = '';
-
-        if (order.status === 'building') {
-          stepBadge = `<span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">1. Tvoří se web (${escapeHtml(builder.name)})</span>`;
-          actionBtn = `
-            <button onclick="event.stopPropagation(); openHandoffModal('${order.id}')" class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-xs transition">
-              <span>Předat k prezentaci</span>
-              <i data-lucide="arrow-right" class="w-4 h-4"></i>
-            </button>
-          `;
-        } else if (order.status === 'presentation') {
-          stepBadge = `<span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-purple-50 text-purple-800 border border-purple-200">2. Předáno k prezentaci (${escapeHtml(sales.name)})</span>`;
-          actionBtn = `
-            <button onclick="event.stopPropagation(); advanceOrderStatus('${order.id}', 'building')" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-600 transition">
-              Vrátit k úpravě
-            </button>
-            <button onclick="event.stopPropagation(); advanceOrderStatus('${order.id}', 'done')" class="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-xs transition">
-              <i data-lucide="check" class="w-4 h-4"></i>
-              <span>Označit jako hotové</span>
-            </button>
-          `;
-        } else {
-          stepBadge = `<span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">3. Hotovo</span>`;
-          actionBtn = `
-            <button onclick="event.stopPropagation(); openOrderModal('${order.id}')" class="inline-flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl transition">
-              Zobrazit zadání
-            </button>
-          `;
-        }
-
-        const extrasSummary = (order.extras && order.extras.length > 0)
-          ? ` • Podklady: <span class="font-medium text-slate-800">${escapeHtml(order.extras.join(', '))}</span>`
-          : '';
-
-        return `
-          <div onclick="openOrderModal('${order.id}')" class="bg-white border border-slate-200 hover:border-indigo-300 rounded-2xl p-5 sm:p-6 shadow-xs hover:shadow-md transition cursor-pointer">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <!-- Levá část: Klient, typ webu a lidé -->
-              <div class="space-y-2">
-                <div class="flex flex-wrap items-center gap-2.5">
-                  ${stepBadge}
-                  <span class="text-xs font-bold text-slate-500 flex items-center gap-1">
-                    <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
-                    Termín předání: <strong class="text-slate-800">${formatCzDate(order.deadlineDate)}</strong>
-                  </span>
-                </div>
-
-                <div>
-                  <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">${escapeHtml(order.client)}</h3>
-                  <p class="text-sm text-slate-600 mt-0.5">
-                    ${escapeHtml(order.webType)} • Styl: <span class="font-medium text-slate-800">${escapeHtml(order.style)}</span>${extrasSummary}
-                  </p>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-600">
-                  <span class="inline-flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
-                    Tvůrce webu: <strong class="text-slate-900">${escapeHtml(builder.name)}</strong>
-                  </span>
-                  <span class="inline-flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-                    Obchodník: <strong class="text-slate-900">${escapeHtml(sales.name)}</strong>
-                  </span>
-                  <span class="text-slate-400">|</span>
-                  <span class="text-slate-600 font-medium">${escapeHtml(order.contact)}</span>
-                </div>
-              </div>
-
-              <!-- Pravá část: Přehledné akční tlačítko -->
-              <div class="flex flex-wrap items-center gap-2.5 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
-                ${actionBtn}
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-
+      renderOverview();
       lucide.createIcons();
+    }
+
+    function getSalesMember() {
+      return state.members.find(m => m.role === 'sales') || state.members[0] || { id: 'm1', name: 'Obchodník' };
+    }
+
+    function getMemberActiveOrders(member) {
+      if (member.role === 'builder') {
+        return state.orders.filter(o => o.builderId === member.id && o.status === 'building');
+      }
+      return state.orders.filter(o => o.salesId === member.id && o.status === 'presentation');
+    }
+
+    function findBestAvailableBuilder() {
+      const builders = state.members.filter(m => m.role === 'builder');
+      if (builders.length === 0) return state.members[0] || { id: 'm2', name: 'Tvůrce' };
+
+      const available = builders.filter(b => b.available);
+      const pool = available.length > 0 ? available : builders;
+
+      return pool.slice().sort((a, b) => {
+        const loadA = getMemberActiveOrders(a).length;
+        const loadB = getMemberActiveOrders(b).length;
+        const capA = a.capacity > 0 ? a.capacity : 999;
+        const capB = b.capacity > 0 ? b.capacity : 999;
+        const freeA = capA - loadA;
+        const freeB = capB - loadB;
+        if (freeB !== freeA) return freeB - freeA;
+        return loadA - loadB;
+      })[0];
     }
 
     function advanceOrderStatus(orderId, newStatus) {
       const order = state.orders.find(o => o.id === orderId);
       if (!order) return;
-
       order.status = newStatus;
       saveState();
       renderAll();
 
-      const sales = state.members.find(m => m.id === order.salesId) || { name: 'obchodníkovi' };
-      const builder = state.members.find(m => m.id === order.builderId) || { name: 'tvůrci' };
-
-      if (newStatus === 'presentation') {
-        showToast('Předáno k prezentaci', `Zakázka ${order.client} čeká na prezentaci (${sales.name}).`);
-      } else if (newStatus === 'building') {
-        showToast('Vráceno k úpravě', `Zakázka ${order.client} byla vrácena tvůrci (${builder.name}).`);
+      if (newStatus === 'building') {
+        showToast('Vráceno k úpravě', `Zakázka ${order.client} je zpět u tvůrce webů.`);
+      } else if (newStatus === 'presentation') {
+        showToast('Předáno k prezentaci', `Web ${order.client} je připraven k prezentaci klientovi.`);
       } else if (newStatus === 'done') {
-        showToast('Označeno jako hotové', `${order.client} je úspěšně dokončena.`);
+        showToast('Hotovo!', `Zakázka ${order.client} byla úspěšně dokončena.`);
       }
     }
 
-    // -------------------------------------------------------------------------
-    // 2. FORMULÁŘ "NOVÝ KLIENT" (KLIKACÍ VOLBY + AUTO PŘIŘAZENÍ TVŮRCI)
-    // -------------------------------------------------------------------------
+    function renderOverview() {
+      const teamContainer = document.getElementById('team-overview-cards');
+      const ordersContainer = document.getElementById('orders-list');
+      if (!teamContainer || !ordersContainer) return;
+
+      // 1. Karty 3 členů týmu (rozklikávací)
+      teamContainer.innerHTML = state.members.map(member => {
+        const isBuilder = member.role === 'builder';
+        const activeOrders = getMemberActiveOrders(member);
+        const cap = isBuilder && member.capacity > 0 ? member.capacity : 0;
+        const pct = cap > 0 ? Math.min(100, Math.round((activeOrders.length / cap) * 100)) : 0;
+
+        const statusBadge = member.available
+          ? `<span class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Aktivní</span>`
+          : `<span class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Pauza</span>`;
+
+        const capacityBar = isBuilder && cap > 0
+          ? `
+            <div class="mt-3 pt-3 border-t border-slate-100">
+              <div class="flex items-center justify-between text-[11px] font-bold mb-1.5">
+                <span class="text-slate-500">Kapacita</span>
+                <span class="${activeOrders.length >= cap ? 'text-rose-600' : 'text-indigo-700'}">${activeOrders.length} / ${cap} webů</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full rounded-full transition-all ${activeOrders.length >= cap ? 'bg-rose-500' : 'bg-indigo-600'}" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `
+          : `
+            <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold">
+              <span class="text-slate-500">Kapacita</span>
+              <span class="text-indigo-700">∞ Neomezeno</span>
+            </div>
+          `;
+
+        return `
+          <div onclick="openMemberModal('${member.id}')" class="bg-white border border-slate-200 hover:border-indigo-300 rounded-2xl p-5 shadow-xs hover:shadow-md transition cursor-pointer flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-[11px] font-extrabold uppercase tracking-wider ${isBuilder ? 'text-indigo-600' : 'text-amber-600'}">
+                    ${isBuilder ? 'Tvůrce webů' : 'Obchodník'}
+                  </div>
+                  <h3 class="text-xl font-extrabold text-slate-900 mt-0.5">${escapeHtml(member.name)}</h3>
+                </div>
+                ${statusBadge}
+              </div>
+
+              <div class="mt-3 text-sm font-semibold text-slate-700">
+                ${isBuilder
+                  ? `Právě tvoří: <strong class="text-slate-900">${activeOrders.length}</strong> ${activeOrders.length === 1 ? 'web' : (activeOrders.length >= 2 && activeOrders.length <= 4 ? 'weby' : 'webů')}`
+                  : `K prezentaci: <strong class="text-slate-900">${activeOrders.length}</strong> ${activeOrders.length === 1 ? 'web' : (activeOrders.length >= 2 && activeOrders.length <= 4 ? 'weby' : 'webů')}`
+                }
+              </div>
+              <div class="text-xs text-slate-400 mt-1 truncate">${escapeHtml(member.specialty || '')}</div>
+            </div>
+            ${capacityBar}
+          </div>
+        `;
+      }).join('');
+
+      // 2. Seznam zakázek podle filtru
+      let filtered = state.orders;
+      if (orderFilter === 'active') {
+        filtered = state.orders.filter(o => o.status !== 'done');
+      } else {
+        filtered = state.orders.filter(o => o.status === orderFilter);
+      }
+
+      if (filtered.length === 0) {
+        ordersContainer.innerHTML = `
+          <div class="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center">
+            <div class="text-sm font-bold text-slate-700">V této fázi teď nejsou žádné zakázky.</div>
+            <p class="text-xs text-slate-500 mt-1">Nového klienta zadáte během chvilky tlačítkem „Zadat nového klienta“.</p>
+          </div>
+        `;
+        return;
+      }
+
+      ordersContainer.innerHTML = filtered.map(order => {
+        const builder = state.members.find(m => m.id === order.builderId) || { name: '?' };
+        const sales = state.members.find(m => m.id === order.salesId) || { name: '?' };
+
+        let statusBadge = '';
+        let actionBtn = '';
+        if (order.status === 'building') {
+          statusBadge = `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">1. Tvoří se web</span>`;
+          actionBtn = `
+            <button onclick="event.stopPropagation(); openHandoffModal('${order.id}')" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition">
+              <span>Předat k prezentaci</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          `;
+        } else if (order.status === 'presentation') {
+          statusBadge = `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-purple-50 text-purple-800 border border-purple-200">2. K prezentaci</span>`;
+          actionBtn = `
+            <div class="flex items-center gap-2">
+              <button onclick="event.stopPropagation(); advanceOrderStatus('${order.id}', 'building')" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 transition">
+                Vrátit
+              </button>
+              <button onclick="event.stopPropagation(); advanceOrderStatus('${order.id}', 'done')" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                <span>Hotovo</span>
+              </button>
+            </div>
+          `;
+        } else {
+          statusBadge = `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">3. Hotovo</span>`;
+        }
+
+        return `
+          <div onclick="openOrderModal('${order.id}')" class="bg-white border border-slate-200 hover:border-indigo-300 rounded-2xl p-5 shadow-xs hover:shadow-sm transition cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                ${statusBadge}
+                <span class="text-xs font-bold text-slate-500">Termín: <strong class="text-slate-800">${formatCzDate(order.deadlineDate)}</strong></span>
+              </div>
+              <h3 class="text-lg font-extrabold text-slate-900">${escapeHtml(order.client)}</h3>
+              <div class="text-xs text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span><strong>${escapeHtml(order.webType)}</strong> • ${escapeHtml(order.style)}</span>
+                <span>Tvůrce: <strong class="text-indigo-700">${escapeHtml(builder.name)}</strong></span>
+                <span>Obchodník: <strong>${escapeHtml(sales.name)}</strong></span>
+              </div>
+            </div>
+            <div class="shrink-0">
+              ${actionBtn}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function prepareNewClientForm() {
       const s = state.settings || DEFAULT_SETTINGS;
       const deadlineInput = document.getElementById('input-deadline');
@@ -2101,15 +2021,24 @@
 
     // Start aplikace
     window.addEventListener('DOMContentLoaded', async () => {
-      const s = state.settings || DEFAULT_SETTINGS;
-      document.getElementById('input-deadline').value = getRelativeDateStr(s.defaultDays || 7);
-      prepareNewClientForm();
-      renderAll();
+      try {
+        const s = state.settings || DEFAULT_SETTINGS;
+        const deadlineEl = document.getElementById('input-deadline');
+        if (deadlineEl) deadlineEl.value = getRelativeDateStr(s.defaultDays || 7);
+        prepareNewClientForm();
+        renderAll();
+      } catch (e) {
+        console.error('Initial render error:', e);
+      }
 
       // Napojení na Supabase a živou synchronizaci mezi zařízeními
       if (supabaseClient) {
-        await loadFromSupabase();
-        subscribeToSupabaseRealtime();
+        try {
+          await loadFromSupabase();
+          subscribeToSupabaseRealtime();
+        } catch (e) {
+          console.error('Supabase startup error:', e);
+        }
       }
     });
 
