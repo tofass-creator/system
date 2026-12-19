@@ -733,7 +733,8 @@
 
         if (error) {
           console.error('Supabase load error:', error);
-          showToast('Supabase chyba čtení', 'Zkontroluj tabulku webos_state a RLS politiky v SQL Editoru.');
+          const details = [error.code, error.message].filter(Boolean).join(' — ');
+          showToast('Supabase chyba čtení', details || 'Zkontroluj tabulku webos_state, RLS a API klíč.');
           return;
         }
 
