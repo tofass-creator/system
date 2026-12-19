@@ -9,6 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Supabase klient pro ukládání a synchronizaci na všech zařízeních -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -576,6 +578,21 @@
   <script>
     const STORAGE_KEY = 'webos_v4_state';
 
+    // =========================================================================
+    // NASTAVENÍ SUPABASE (ZDE DOPLŇ SVÉ KLÍČE ZE SUPABASE DASHBOARDU)
+    // =========================================================================
+    const SUPABASE_URL = 'https://bwexwpggphrayzuylnba.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_QY4oN5yEkK0FN_0tYwvUbQ_lPaVy0bD';
+    const SUPABASE_ROW_ID = 'main';                 // Klíč jednoho sdíleného záznamu pro celý tým
+
+    const isSupabaseConfigured =
+      SUPABASE_URL.startsWith('http') &&
+      SUPABASE_ANON_KEY.length > 20;
+
+    const supabaseClient = isSupabaseConfigured
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
     // Výchozí 3 členové týmu
     const DEFAULT_MEMBERS = [
       {
@@ -695,30 +712,76 @@
       } catch (e) {
         console.error(e);
       }
+      // Uložení do Supabase (sdíleno pro všechna zařízení)
+      syncToSupabase();
     }
 
-    // -------------------------------------------------------------------------
-    // PŘEPÍNÁNÍ 4 ZÁLOŽEK A AKTUALIZACE POČÍTADEL
-    // -------------------------------------------------------------------------
-    function updateNavBadges() {
-      const activeOrdersCount = state.orders.filter(o => o.status !== 'done').length;
-      const totalEventsCount = state.orders.length * 2;
+    async function loadFromSupabase() {
+      if (!supabaseClient) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from('webos_state')
+          .select('payload')
+          .eq('id', SUPABASE_ROW_ID)
+          .maybeSingle();
 
-      const overviewBadge = document.getElementById('nav-badge-overview');
-      const calendarBadge = document.getElementById('nav-badge-calendar');
+        if (error) {
+          console.error('Supabase load error:', error);
+          return;
+        }
 
-      if (overviewBadge) {
-        overviewBadge.textContent = activeOrdersCount;
-        overviewBadge.className = activeTab === 'overview'
-          ? 'text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-white/20 text-white'
-          : 'text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700';
+        if (data && data.payload && Array.isArray(data.payload.members) && Array.isArray(data.payload.orders)) {
+          state = data.payload;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          renderAll();
+        } else {
+          // První spuštění: nahrajeme výchozí stav do databáze
+          await syncToSupabase();
+        }
+      } catch (err) {
+        console.error('Supabase connection error:', err);
       }
+    }
 
-      if (calendarBadge) {
-        calendarBadge.textContent = totalEventsCount;
-        calendarBadge.className = activeTab === 'calendar'
-          ? 'text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-white/20 text-white'
-          : 'text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700';
+    async function syncToSupabase() {
+      if (!supabaseClient) return;
+      try {
+        const { error } = await supabaseClient
+          .from('webos_state')
+          .upsert({
+            id: SUPABASE_ROW_ID,
+            payload: state,
+            updated_at: new Date().toISOString()
+          });
+        if (error) console.error('Supabase sync error:', error);
+      } catch (err) {
+        console.error('Supabase upsert error:', err);
+      }
+    }
+
+    function subscribeToSupabaseRealtime() {
+      if (!supabaseClient) return;
+      try {
+        supabaseClient
+          .channel('webos_state_changes')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'webos_state', filter: `id=eq.${SUPABASE_ROW_ID}` },
+            (payload) => {
+              if (payload.new && payload.new.payload) {
+                state = payload.new.payload;
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+                renderAll();
+              }
+            }
+          )
+          .subscribe((status, err) => {
+            if (err) {
+              console.warn('Supabase Realtime unavailable in this environment, using standard HTTPS sync.');
+            }
+          });
+      } catch (err) {
+        console.warn('WebSocket blocked in this environment (e.g. Canvas preview). Data still syncs via HTTPS.', err);
       }
     }
 
@@ -1231,10 +1294,6 @@
       state.orders.unshift(newOrder);
       saveState();
 
-      // Reset formuláře do výchozího stavu
-      document.getElementById('new-client-form').reset();
-      document.getElementById('input-deadline').value = getRelativeDateStr(7);
-
       // Reset formuláře do výchozího stavu podle Nastavení
       const s = state.settings || DEFAULT_SETTINGS;
       document.getElementById('new-client-form').reset();
@@ -1509,27 +1568,6 @@
       if (typeSel) typeSel.value = s.defaultWebType;
       if (styleSel) styleSel.value = s.defaultStyle;
       if (daysSel) daysSel.value = String(s.defaultDays);
-    }
-
-    function updateMemberSetting(memberId, field, value) {
-      const member = state.members.find(m => m.id === memberId);
-      if (!member) return;
-      if (field === 'name' && !value.trim()) return;
-      member[field] = typeof value === 'string' ? value.trim() : value;
-      // Pokud se změní role na tvůrce a nemá kapacitu, nastavíme výchozích 12 webů
-      if (field === 'role' && value === 'builder' && (!member.capacity || member.capacity <= 0)) {
-        member.capacity = 12;
-      }
-      saveState();
-      renderAll();
-      showToast('Nastavení uloženo', `Změny u člena ${member.name} byly uloženy.`);
-    }
-
-    function updateAppSetting(field, value) {
-      if (!state.settings) state.settings = { ...DEFAULT_SETTINGS };
-      state.settings[field] = value;
-      saveState();
-      showToast('Předvolba uložena', 'Výchozí nastavení pro nové zakázky bylo aktualizováno.');
     }
 
     function updateMemberSetting(memberId, field, value) {
@@ -2045,11 +2083,17 @@
     }
 
     // Start aplikace
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       const s = state.settings || DEFAULT_SETTINGS;
       document.getElementById('input-deadline').value = getRelativeDateStr(s.defaultDays || 7);
       prepareNewClientForm();
       renderAll();
+
+      // Napojení na Supabase a živou synchronizaci mezi zařízeními
+      if (supabaseClient) {
+        await loadFromSupabase();
+        subscribeToSupabaseRealtime();
+      }
     });
 
     // Zavření modálu klávesou Escape
