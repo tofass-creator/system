@@ -587,7 +587,7 @@
 
     const isSupabaseConfigured =
       SUPABASE_URL.startsWith('http') &&
-      SUPABASE_ANON_KEY.length > 20;
+      SUPABASE_ANON_KEY.length > 10;
 
     let supabaseClient = null;
     try {
@@ -727,21 +727,26 @@
       try {
         const { data, error } = await supabaseClient
           .from('webos_state')
-          .select('payload')
+          .select('payload, updated_at')
           .eq('id', SUPABASE_ROW_ID)
           .maybeSingle();
 
         if (error) {
           console.error('Supabase load error:', error);
+          showToast('Supabase chyba čtení', 'Zkontroluj tabulku webos_state a RLS politiky v SQL Editoru.');
           return;
         }
 
         if (data && data.payload && Array.isArray(data.payload.members) && Array.isArray(data.payload.orders)) {
-          state = data.payload;
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-          renderAll();
+          const remoteJson = JSON.stringify(data.payload);
+          const localJson = JSON.stringify(state);
+          if (remoteJson !== localJson) {
+            state = data.payload;
+            try { localStorage.setItem(STORAGE_KEY, remoteJson); } catch (e) {}
+            renderAll();
+          }
         } else {
-          // První spuštění: nahrajeme výchozí stav do databáze
+          // První spuštění: nahrajeme aktuální (již upravený) stav do databáze
           await syncToSupabase();
         }
       } catch (err) {
@@ -758,8 +763,11 @@
             id: SUPABASE_ROW_ID,
             payload: state,
             updated_at: new Date().toISOString()
-          });
-        if (error) console.error('Supabase sync error:', error);
+          }, { onConflict: 'id' });
+        if (error) {
+          console.error('Supabase sync error:', error);
+          showToast('Supabase chyba zápisu', error.message || 'Nelze uložit změny na server.');
+        }
       } catch (err) {
         console.error('Supabase upsert error:', err);
       }
@@ -2036,6 +2044,12 @@
         try {
           await loadFromSupabase();
           subscribeToSupabaseRealtime();
+          // Záloha pro prohlížeče/sítě, kde WebSocket realtime neprojde
+          setInterval(() => {
+            if (document.visibilityState === 'visible') {
+              loadFromSupabase();
+            }
+          }, 15000);
         } catch (e) {
           console.error('Supabase startup error:', e);
         }
