@@ -1746,6 +1746,10 @@
         ? order.extras.map(ex => `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-100 text-xs font-bold"><i data-lucide="check" class="w-3.5 h-3.5"></i>${escapeHtml(ex)}</span>`).join('')
         : `<span class="text-xs text-slate-400">Bez upřesnění podkladů</span>`;
 
+      const sectionsHtml = (order.sections && order.sections.length > 0)
+        ? order.sections.map(sec => `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold">${escapeHtml(sec)}</span>`).join('')
+        : `<span class="text-xs text-slate-400">Bez upřesnění sekcí</span>`;
+
       const extraDetailsHtml = (order.oldWeb || order.inspiration || order.services || order.goal || order.scope || order.language || order.priority || order.colors)
         ? `
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50/70 p-3.5 rounded-xl border border-slate-200/70">
@@ -1928,6 +1932,32 @@
               ? `<div class="mt-1 text-xs text-slate-600 bg-purple-50/60 border border-purple-100 rounded-lg px-2.5 py-1.5"><strong>Co říct klientovi:</strong> ${escapeHtml(order.handoffSummary)}</div>`
               : '';
 
+            const briefTags = [
+              order.goal ? `Cíl: ${order.goal}` : '',
+              order.scope ? `Rozsah: ${order.scope}` : '',
+              order.language ? `Jazyk: ${order.language}` : '',
+              order.priority && order.priority !== 'Normální' ? `Priorita: ${order.priority}` : '',
+              order.colors ? `Barvy: ${order.colors}` : ''
+            ].filter(Boolean);
+
+            const briefDetailsHtml = (briefTags.length > 0 || order.notes || (order.extras && order.extras.length > 0))
+              ? `
+                <div class="mt-2 pt-2 border-t border-slate-100 space-y-1.5">
+                  ${briefTags.length > 0 ? `
+                    <div class="flex flex-wrap gap-1.5">
+                      ${briefTags.map(t => `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/80">${escapeHtml(t)}</span>`).join('')}
+                    </div>
+                  ` : ''}
+                  ${order.extras && order.extras.length > 0 ? `
+                    <div class="text-[11px] text-slate-600"><strong class="text-slate-700">Podklady:</strong> ${escapeHtml(order.extras.join(', '))}</div>
+                  ` : ''}
+                  ${order.notes ? `
+                    <div class="text-xs text-slate-700 bg-amber-50/70 border border-amber-200/70 rounded-lg px-2.5 py-1.5"><strong>Poznámka:</strong> ${escapeHtml(order.notes)}</div>
+                  ` : ''}
+                </div>
+              `
+              : '';
+
             return `
               <div onclick="openOrderModal('${order.id}')" class="p-4 rounded-xl border border-slate-200 hover:border-indigo-300 bg-white transition cursor-pointer space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1943,6 +1973,7 @@
                   <div class="text-base font-extrabold text-slate-900">${escapeHtml(order.client)}</div>
                   <div class="text-xs text-slate-500">${escapeHtml(order.webType)} • ${escapeHtml(order.style)} • ${escapeHtml(order.contact)}</div>
                 </div>
+                ${briefDetailsHtml}
                 ${previewLinkHtml}
                 ${summaryHtml}
               </div>
