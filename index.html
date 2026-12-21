@@ -1787,7 +1787,7 @@ input:focus, select:focus, textarea:focus {
    v tomto prohlížeči (localStorage) a nesdílí se s týmem.
    ============================================================ */
 const SUPABASE_URL = "https://bwexwpggphrayzuylnba.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_QY4oN5yEkK0FN_0tYwvUbQ_lPaVy0bD"; // <-- SEM VLOŽ CELÝ sb_publishable_... KLÍČ
+const SUPABASE_PUBLISHABLE_KEY = ""; // <-- SEM VLOŽ CELÝ sb_publishable_... KLÍČ
 
 (function(){
   const TABLES={profiles:"trojka_profiles",projects:"trojka_assignments",tasks:"trojka_tasks",settings:"trojka_settings",meta:"trojka_meta",project_comments:"trojka_comments",messages:"trojka_messages"};
@@ -1804,7 +1804,8 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_QY4oN5yEkK0FN_0tYwvUbQ_lPaVy0bD
   }
   async function handle(action,args){
     const col=args.collection, table=TABLES[col]||("trojka_"+col);
-    if(useSupabase()){
+    if(useSupabase() && !window.__trojkaSbFailed){
+     try{
       if(action==="records.list"){
         const rows=await sb(table,"GET","?select=id,data&order=updated_at.asc");
         return {records:(rows||[]).map(r=>({id:r.id,value:r.data}))};
@@ -1823,6 +1824,14 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_QY4oN5yEkK0FN_0tYwvUbQ_lPaVy0bD
         await sb(table,"DELETE","?id=eq."+encodeURIComponent(args.id));
         return {deleted:true};
       }
+     }catch(e){
+       window.__trojkaSbFailed=true;
+       const d=document.createElement("div");
+       d.textContent="Supabase chyba: "+(e.message||e)+" | URL: "+SUPABASE_URL+" | klíč délka: "+SUPABASE_PUBLISHABLE_KEY.trim().length;
+       d.style.cssText="position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#7f1d1d;color:#fff;padding:14px 16px;border-radius:16px;font:700 14px system-ui";
+       document.body.appendChild(d);
+       return handle(action,args);
+     }
     } else {
       const db=loadLS(); db[col]=db[col]||[];
       if(action==="records.list") return {records:db[col]};
